@@ -129,3 +129,10 @@ details summary { cursor: pointer; font-weight: 500; margin-top: 8px; }
 .card code { overflow-wrap: anywhere; font-size: 13px; }
 .card td small { display: block; }
 td a { overflow-wrap: anywhere; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 14px 0; border-bottom: 1px solid var(--border); }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); }
+.tabs button.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.docs .stats div { min-width: 150px; flex: 1; }
+.docs td { overflow-wrap: anywhere; }
+.button { display: inline-block; padding: 10px 20px; border-radius: 999px; background: #5b3df0; color: #fff; font-weight: 500; }
+a.button:hover { text-decoration: none; filter: brightness(1.08); }

@@ -28,9 +28,17 @@ Our own picks are in `lib/blocked.mjs`. `scripts/build-blocklist.mjs` (the Pages
 
 Verify with a DNS TXT record, a meta tag or a text file. Sites are crawled 10 pages at a time from a queue in D1, up to 500 pages, and again daily. Pages that only appear after running JavaScript are not seen.
 
-## Click dashboard
+## Sign-in
 
-`/dashboard` shows clicks per result address and day (no search words, no visitors). It is for the owner: sign in with an API key whose ID (shown on first try) is in the `ADMIN_KEY_HASH` secret.
+The Console (also at `/dashboard`) takes **Sign in with Multiport** (`oauth.multiportllc.com`, code checked on the server) or an API key.
+
+## Console reports
+
+For each verified site: performance (clicks, times shown, click rate, position), visibility, indexing with inspection and indexing requests, errors, SEO tips and AI visibility. Views are counted only for verified domains, per address and day.
+
+## All-sites clicks
+
+`/all-clicks` shows clicks per result address and day (no search words, no visitors). It is for the owner: sign in with an API key whose ID (shown on first try) is in the `ADMIN_KEY_HASH` secret.
 
 ## Deploy
 

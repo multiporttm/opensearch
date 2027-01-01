@@ -1,4 +1,5 @@
 // POST /api/ask {q}: an AI answer from PortAI's knowledge plus the top search results.
+import { countCited } from '../../lib/views.mjs';
 import { runSearch, sha256 } from '../../lib/cache.mjs';
 import { composeSystemPrompt } from '../../lib/ask-prompt.mjs';
 import { rateLimit, rateLimitResponse } from '../../lib/portai/portai-ratelimit.mjs';
@@ -17,7 +18,8 @@ export async function onRequestPost(context) {
   const cache = globalThis.caches?.default;
   const key = new Request(`https://answers.opensearch.invalid/${await sha256(q.toLowerCase())}`);
   const hit = await cache?.match(key);
-  if (hit) return json(await hit.json());
+  const cite = (sources) => env.DB && context.waitUntil?.(countCited(env.DB, sources).catch(() => {}));
+  if (hit) { const saved = await hit.json(); cite(saved.sources); return json(saved); }
   const over = await limited(context, 'ask', { perMinute: 10, perDay: 80 });
   if (over) return over;
   // Everyone together: this allowance is shared with PortAI.
@@ -37,6 +39,7 @@ export async function onRequestPost(context) {
     if (!text) throw new Error('empty');
     const answer = { text, sources: sources.map(({ title, url }) => ({ title, url })) };
     if (cache) context.waitUntil(cache.put(key, new Response(JSON.stringify(answer), { headers: { 'Cache-Control': 'max-age=3600' } })));
+    cite(answer.sources);
     return json(answer);
   } catch {
     return json({ error: 'PortAI could not answer just now.' }, 502);

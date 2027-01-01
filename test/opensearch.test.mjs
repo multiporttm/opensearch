@@ -32,6 +32,12 @@ import { isClickFix } from '../lib/crawl.mjs';
 
 import { onRequestPost as clickApi } from '../functions/api/click.js';
 
+import { countViews, countCited } from '../lib/views.mjs';
+import { performance as sitePerformance, tips, blocks } from '../lib/report.mjs';
+
+import { onRequestGet as loginGet } from '../functions/auth/login.js';
+import { onRequestGet as callbackGet } from '../functions/auth/callback.js';
+
 const offline = async () => { throw new Error('offline'); };
 
 test('calculator', () => {
@@ -268,4 +274,47 @@ test('clicks are counted from our own pages only', async () => {
   await send({ Origin: 'null', 'Sec-Fetch-Site': 'cross-site' });
   await send({ Origin: 'https://evil.example' });
   assert.equal((await clickReport(db)).days.at(-1).n, 2);
+});
+
+test('Console reports: views, position, reasons, tips and AI access', async (t) => {
+  const db = d1();
+  await db.prepare("INSERT INTO sites (host, owner, verified, indexed_at) VALUES ('a.com', 'o', 1, 0)").run();
+  await countViews(db, [{ url: 'https://other.org/' }, { url: 'https://www.a.com/x?q=1' }]);
+  await countViews(db, [{ url: 'https://www.a.com/x' }], 21);
+  await countCited(db, [{ url: 'https://a.com/y' }]);
+  await addClick(db, 'https://www.a.com/x');
+  const p = await sitePerformance(db, 'a.com');
+  assert.deepEqual([p.clicks, p.shown, p.position, p.ctr, p.topThree, p.cited], [1, 2, 11.5, 50, 50, 1]);
+
+  const pages = { '/': '<title>Home page of A</title><a href="/gone">g</a><a href="/secret">s</a>', '/robots.txt': 'User-agent: *\nDisallow: /secret' };
+  await startCrawl(db, 'a.com', site(pages));
+  let state; do state = await stepCrawl(db, 'a.com', site(pages)); while (!state.done);
+  const { results } = await db.prepare('SELECT url, reason FROM queue WHERE done = 2 ORDER BY url').all();
+  assert.deepEqual(results.map((r) => r.reason), ['The server answered 404', 'Blocked by robots.txt']);
+
+  assert.ok(tips([{ url: 'u', title: 'Hi', description: '', size: 5 }]).length >= 3);
+  assert.equal(blocks('User-agent: GPTBot\nDisallow: /', 'GPTBot'), true);
+  assert.equal(blocks('User-agent: GPTBot\nDisallow: /', 'ClaudeBot'), false);
+});
+
+test('Sign in with Multiport: only this browser\'s own sign-in, then sites belong to the account', async (t) => {
+  const db = d1();
+  const login = loginGet({ request: new Request('https://x.example/auth/login') });
+  const state = login.headers.get('Set-Cookie').match(/os_state=([0-9a-f]+)/)[1];
+  assert.match(login.headers.get('Location'), /^https:\/\/oauth\.multiportllc\.com\/connect\?url=/);
+  t.mock.method(globalThis, 'fetch', async (url) => { assert.match(String(url), /connect\/verify\?site=https%3A%2F%2Fx\.example&code=abc/); return new Response(JSON.stringify({ sub: '7', username: 'mia' })); });
+  const back = (cookie) => callbackGet({ env: { DB: db }, request: new Request(`https://x.example/auth/callback?state=${state}&multiport_code=abc`, { headers: { Cookie: cookie } }) });
+  assert.match((await back('')).headers.get('Location'), /signin=failed/);
+  const ok = await back(`__Host-os_state=${state}`);
+  const session = ok.headers.getSetCookie().find((c) => c.startsWith('__Host-os_session=')).split(';')[0];
+  const call = (method, headers, body) => (method === 'GET' ? consoleGet : consolePost)({ env: { DB: db }, request: new Request('https://x.example/api/console', { method, headers, body: body && JSON.stringify(body) }) });
+  assert.equal((await (await call('GET', { Cookie: session })).json()).user, 'mia');
+  // A cookie alone cannot change things from another site.
+  assert.equal((await call('POST', { Cookie: session, Origin: 'https://evil.example' }, { action: 'add', host: 'a.com' })).status, 401);
+  const key = `os_${'d'.repeat(48)}`;
+  await db.prepare('INSERT INTO api_keys (hash, created) VALUES (?, 0)').bind(await sha256(key)).run();
+  await db.prepare('INSERT INTO sites (host, owner, verified, indexed_at) VALUES (?, ?, 1, 0)').bind('a.com', await sha256(key)).run();
+  const moved = await (await call('POST', { Cookie: session, Origin: 'https://x.example' }, { action: 'claim', key })).json();
+  assert.equal(moved.moved, 1);
+  assert.deepEqual((await (await call('GET', { Cookie: session })).json()).sites.map((s) => s.host), ['a.com']);
 });

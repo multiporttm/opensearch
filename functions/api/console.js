@@ -1,10 +1,12 @@
 // OpenSearch Console. Signed in with an API key: GET lists your sites, POST {action, host, url} changes them.
 import { json, limited } from '../../lib/http.mjs';
 import { sha256 } from '../../lib/cache.mjs';
-import { apiError, keyHash } from '../../lib/api.mjs';
-import { getText, metaContent, parsePage, publicHost } from '../../lib/crawl.mjs';
+import { whoIs } from '../../lib/account.mjs';
+import { apiError } from '../../lib/api.mjs';
+import { getText, metaContent, publicHost, readPage } from '../../lib/crawl.mjs';
 import { startCrawl, stepCrawl, MAX_PAGES } from '../../lib/crawler.mjs';
 import { siteClicks } from '../../lib/clicks.mjs';
+import { performance, indexing, aiAccess } from '../../lib/report.mjs';
 import { savePage } from '../../lib/index-store.mjs';
 
 const MAX_SITES = 10;
@@ -24,8 +26,20 @@ async function proven(host, token) {
 export async function onRequestGet(context) {
   const { env } = context;
   if (!env.DB) return apiError('The Console is not set up here.', 503);
-  const owner = await keyHash(context);
-  if (!owner) return apiError('Unknown API key.', 401);
+  const who = await whoIs(context);
+  if (!who) return apiError('Sign in first.', 401);
+  const { owner } = who;
+  const wanted = new URL(context.request.url).searchParams.get('host');
+  if (wanted) {
+    // The full report for one site.
+    const host = publicHost(wanted);
+    const site = await env.DB.prepare('SELECT verified, clicks_only FROM sites WHERE host = ? AND owner = ?').bind(host, owner).first();
+    if (!site?.verified) return apiError('Verify the site first.', 403);
+    const over = await limited(context, 'report', { perMinute: 20, perDay: 400 });
+    if (over) return over;
+    const [perf, index, ai] = await Promise.all([performance(env.DB, host), site.clicks_only ? null : indexing(env.DB, host), aiAccess(host)]);
+    return json({ host, performance: perf, indexing: index, ai });
+  }
   const { results: rows } = await env.DB.prepare('SELECT host, verified, indexed_at, clicks_only FROM sites WHERE owner = ? ORDER BY host').bind(owner).all();
   const sites = await Promise.all(rows.map(async (s) => ({
     host: s.host,
@@ -37,17 +51,26 @@ export async function onRequestGet(context) {
     indexed: s.verified ? (await env.DB.prepare('SELECT COUNT(*) AS n FROM pages WHERE host = ?').bind(s.host).first()).n : 0,
     clicks: s.verified ? await siteClicks(env.DB, s.host) : null,
   })));
-  return json({ sites });
+  return json({ sites, user: who.username });
 }
 
 export async function onRequestPost(context) {
   const { env, request } = context;
   if (!env.DB) return apiError('The Console is not set up here.', 503);
-  const owner = await keyHash(context);
-  if (!owner) return apiError('Unknown API key.', 401);
-  const { action, host: typed, url, clicksOnly } = await request.json().catch(() => ({}));
+  const who = await whoIs(context);
+  if (!who) return apiError('Sign in first.', 401);
+  const { owner } = who;
+  const { action, host: typed, url, clicksOnly, key } = await request.json().catch(() => ({}));
   const over = action === 'step' ? await limited(context, 'crawl', { perMinute: 40, perDay: 600 }) : await limited(context, 'console', { perMinute: 10, perDay: 100 });
   if (over) return over;
+  if (action === 'claim') {
+    // Move the sites held by an API key into this Multiport account. Holding the key proves they are yours.
+    if (!owner.startsWith('mp:') || !/^os_[0-9a-f]{48}$/.test(key || '')) return apiError('Sign in with Multiport, then paste an API key.', 400);
+    const from = await sha256(key);
+    const { results } = await env.DB.prepare('SELECT host FROM sites WHERE owner = ? AND verified = 1').bind(from).all();
+    if (results.length) await env.DB.batch(results.map((r) => env.DB.prepare('UPDATE OR REPLACE sites SET owner = ? WHERE owner = ? AND host = ?').bind(owner, from, r.host)));
+    return json({ moved: results.length });
+  }
   const host = publicHost(String(typed || ''));
   if (!host) return apiError('Enter a domain such as example.com.', 400);
   const db = env.DB;
@@ -91,10 +114,10 @@ export async function onRequestPost(context) {
     const { n } = await db.prepare('SELECT COUNT(*) AS n FROM pages WHERE host = ?').bind(host).first();
     if (n >= MAX_PAGES) return apiError(`A site can hold ${MAX_PAGES} pages.`, 400);
     target.hash = '';
-    const html = await getText(target.href);
-    const page = html && parsePage(html, target.href);
-    if (!page || page.noindex) return apiError('That page could not be indexed.', 400);
-    await savePage(db, host, page);
+    const got = await readPage(target.href);
+    await db.prepare('INSERT OR REPLACE INTO queue (host, url, done, reason) VALUES (?, ?, ?, ?)').bind(host, target.href, got.error ? 2 : 1, got.error || '').run();
+    if (got.error) return apiError(`Not indexed: ${got.error}.`, 400);
+    await savePage(db, host, got.page);
     return json({ indexed: 1 });
   }
   if (action !== 'verify' && action !== 'index' && action !== 'step') return apiError('Unknown action.', 400);
