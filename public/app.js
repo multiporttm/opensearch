@@ -70,8 +70,8 @@ function render() {
       if (!answering) return;
       const known = await instant;
       if (id !== run) return;
-      $('answer').hidden = false;
-      // Pop up by itself for questions; calculator and live data already are the answer.
+      // The box only appears when there is something to put in it: an answer, or a question for PortAI.
+      // Calculator and live data already are the answer.
       if (!['math', 'tool'].includes(known?.type) && wantsAnswer(q)) askPortAI(q, id);
     })
     .catch((e) => { if (id === run) { $('results').replaceChildren(); $('status').textContent = e.message; } });
@@ -91,6 +91,7 @@ function showInstant(a) {
 
 async function askPortAI(q, id) {
   const before = [...$('answer-body').childNodes];
+  $('answer').hidden = false;
   $('ask-btn').hidden = true;
   $('answer-body').replaceChildren(el('small', { textContent: 'Instant Answer · PortAI is thinking…' }), el('div', { className: 'loading' }));
   try {
@@ -104,7 +105,8 @@ async function askPortAI(q, id) {
     );
   } catch (e) {
     if (id !== run) return;
-    // Keep what was there; say why PortAI didn't answer.
+    // Keep what was there; say why PortAI didn't answer. With nothing there, close the box.
+    if (!before.length) { $('answer').hidden = true; return; }
     $('answer-body').replaceChildren(...before, el('p', { textContent: e.message }));
     $('ask-btn').hidden = false;
   }

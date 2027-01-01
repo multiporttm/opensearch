@@ -21,6 +21,8 @@ import { sha256 } from '../lib/cache.mjs';
 
 import { stamp, pages } from '../scripts/stamp.mjs';
 
+import { isBlocked } from '../lib/blocked.mjs';
+
 const offline = async () => { throw new Error('offline'); };
 
 test('calculator', () => {
@@ -160,4 +162,9 @@ test('Console indexes a site only after it is verified', async (t) => {
 
 test('pages ask for the current CSS, scripts and logo (npm run stamp)', () => {
   for (const page of pages) assert.equal(fs.readFileSync(page, 'utf8'), stamp(fs.readFileSync(page, 'utf8')), String(page));
+});
+
+test('blocked sites stay out, look-alike names do not match', () => {
+  for (const u of ['https://www.9minecraft.net/', 'https://builds.9minecraft.net/search/', 'https://www.youtube.com/@9minecraftofficial']) assert.ok(isBlocked(u), u);
+  for (const u of ['https://not9minecraft.net/', 'https://www.youtube.com/@minecraft', 'https://www.minecraft.net/']) assert.ok(!isBlocked(u), u);
 });
