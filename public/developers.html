@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>API · OpenSearch</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/developers.js"></script>
+</head>
+<body class="docs">
+  <header><a class="brand" href="/"><img src="/icon.svg" alt="" width="34" height="34"><span>Open<b>Search</b></span></a></header>
+  <main>
+    <h1>Search API</h1>
+    <p>Get OpenSearch results as JSON. Make a free key, then send it with each request.</p>
+    <section class="card">
+      <h2>Your key</h2>
+      <p><button type="button" id="make">Create API key</button></p>
+      <pre id="key" hidden></pre>
+      <p id="note" role="status">The key is shown once, so save it somewhere safe.</p>
+      <p><input id="old" type="password" placeholder="Paste a key to revoke it" aria-label="Key to revoke" autocomplete="off"> <button type="button" id="revoke">Revoke</button></p>
+    </section>
+    <h2>curl</h2>
+    <pre data-snippet>curl "ORIGIN/api/v1/search?q=open+source" \
+  -H "Authorization: Bearer YOUR_KEY"</pre>
+    <h2>JavaScript</h2>
+    <pre data-snippet>const res = await fetch("ORIGIN/api/v1/search?q=" + encodeURIComponent("open source"), {
+  headers: { Authorization: "Bearer YOUR_KEY" },
+});
+const data = await res.json();
+for (const r of data.results) console.log(r.title, r.url);</pre>
+    <h2>Python</h2>
+    <pre data-snippet>import requests  # pip install requests
+
+res = requests.get(
+    "ORIGIN/api/v1/search",
+    params={"q": "open source"},
+    headers={"Authorization": "Bearer YOUR_KEY"},
+    timeout=30,
+)
+res.raise_for_status()
+for r in res.json()["results"]:
+    print(r["title"], r["url"])</pre>
+    <h2>Parameters</h2>
+    <ul>
+      <li><code>q</code>: what to search for (required)</li>
+      <li><code>category</code>: general, images, videos or news</li>
+      <li><code>page</code>: 1 to 20</li>
+      <li><code>time</code>: day, month or year</li>
+      <li><code>safe</code>: 0 off, 1 moderate (default), 2 strict</li>
+    </ul>
+    <h2>Limits</h2>
+    <p>20 requests a minute and 300 a day per key. All keys together share 3,000 a day. Keep your key in server code, not in a public web page.</p>
+  </main>
+</body>
+</html>

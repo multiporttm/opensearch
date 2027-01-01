@@ -15,9 +15,8 @@ AI_MODEL = "@cf/zai-org/glm-4.7-flash"
 #   npx wrangler pages secret put SEARXNG_KEY --project-name multiport-opensearch
 # Use the same value PortAI sends as X-PortAI-Key.
 
-# Optional: limits shared across all Cloudflare servers (otherwise they are per server).
-# Create a database, apply schema.sql, then uncomment:
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "opensearch-db"
-# database_id = ""
+# API keys and shared rate limits (tables in schema.sql).
+[[d1_databases]]
+binding = "DB"
+database_name = "opensearch-db"
+database_id = "14b2858f-1888-4954-a237-f379a514b962"

@@ -8,6 +8,10 @@ import { composeSystemPrompt } from '../lib/ask-prompt.mjs';
 import { onRequestGet as searchApi } from '../functions/api/search.js';
 import { onRequestPost as askApi } from '../functions/api/ask.js';
 
+import { multiportResults } from '../lib/site-index.mjs';
+import { onRequestGet as apiSearch } from '../functions/api/v1/search.js';
+import { onRequestPost as makeKey, onRequestDelete as revokeKey } from '../functions/api/v1/keys.js';
+
 const offline = async () => { throw new Error('offline'); };
 
 test('calculator', () => {
@@ -64,4 +68,27 @@ test('Ask PortAI grounds the model and rejects other sites', async (t) => {
   assert.equal((await (await post('https://x.example')).json()).text, 'Hello');
   assert.equal(seen.messages[1].content, 'who made portai');
   assert.equal((await post('https://evil.example')).status, 403);
+});
+
+test('Multiport index puts our pages first and skips hardware', () => {
+  assert.equal(multiportResults('multiport')[0].url, 'https://multiportllc.com/');
+  assert.equal(multiportResults('multiport games')[0].title, 'Multiport Games');
+  assert.equal(multiportResults('portai')[0].title, 'PortAI');
+  for (const q of ['multiport usb hub', 'multiport valve', 'free games', 'fonts']) assert.deepEqual(multiportResults(q), [], q);
+});
+
+test('API keys work until revoked', async (t) => {
+  const keys = new Set();
+  const db = { prepare: (sql) => ({ bind: (...a) => ({
+    first: async () => (sql.includes('FROM api_keys') ? (keys.has(a[0]) ? 1 : null) : { value: 'salt' }),
+    run: async () => { if (sql.startsWith('INSERT INTO api_keys')) keys.add(a[0]); if (sql.startsWith('DELETE FROM api_keys')) keys.delete(a[0]); },
+  }) }), batch: async (s) => s.map(() => ({ results: [{ count: 1 }] })) };
+  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ results: [{ url: 'https://a.example', title: 'A' }] })));
+  const env = { DB: db };
+  const req = (path, method, key) => ({ env, request: new Request(`https://x.example${path}`, { method, headers: key ? { Authorization: `Bearer ${key}` } : {} }) });
+  const { key } = await (await makeKey(req('/api/v1/keys', 'POST'))).json();
+  assert.equal((await apiSearch(req('/api/v1/search?q=hi', 'GET'))).status, 401);
+  assert.equal((await (await apiSearch(req('/api/v1/search?q=hi', 'GET', key))).json()).results[0].title, 'A');
+  await revokeKey(req('/api/v1/keys', 'DELETE', key));
+  assert.equal((await apiSearch(req('/api/v1/search?q=hi', 'GET', key))).status, 401);
 });

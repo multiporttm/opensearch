@@ -8,6 +8,14 @@ Private web search by Multiport. Results come from the SearXNG server at `search
 - **Cache:** results for a search are reused for 10 minutes, keyed by a hash of the search only.
 - **Private:** no analytics or cookies. The browser talks to OpenSearch for searches; thumbnails on Images and Videos load from their own sites.
 
+## API
+
+Keys and code snippets are at `/developers`. `GET /api/v1/search?q=…` takes `Authorization: Bearer os_…`. Only a hash of each key is stored, in the `opensearch-db` D1 database. Limits are in `lib/api.mjs`.
+
+## Multiport index
+
+`lib/site-index.mjs` lists Multiport's own pages, which come first for searches about them. Add new sites there.
+
 ## Deploy
 
 Live at https://opensearch.multiportllc.com. The Cloudflare Pages project `multiport-opensearch` is connected to this repository, so each push to `main` deploys.
@@ -28,8 +36,7 @@ npm run sync -- ../PortAI
 
 ## Limits
 
-Per visitor: 30 searches a minute and 600 a day; 4 AI answers a minute and 20 a day.
-Without a D1 database (see `wrangler.toml`) these are counted per Cloudflare server, so they are only approximate.
+Website, per visitor: 30 searches a minute and 600 a day; 4 AI answers a minute and 20 a day.
 AI answers share the account's free Workers AI allowance with PortAI.
 
 Licensed under MPL-2.0.
