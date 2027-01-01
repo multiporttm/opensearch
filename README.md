@@ -7,22 +7,11 @@ Private web search by Multiport. Results come from the SearXNG server at `search
 - **Ask PortAI:** an AI answer on request, grounded in PortAI's knowledge and the top results. It runs on Cloudflare Workers AI.
 - **Private:** no analytics or cookies. The browser talks to OpenSearch for searches; thumbnails on Images and Videos load from their own sites.
 
-## Deploy (Cloudflare Pages)
+## Deploy
 
-```bash
-npx wrangler pages project create opensearch --production-branch main
-```
+Live at https://opensearch.multiportllc.com. The Cloudflare Pages project `multiport-opensearch` is connected to this repository, so each push to `main` deploys.
 
-```bash
-npx wrangler pages secret put SEARXNG_KEY --project-name opensearch
-```
-
-```bash
-npx wrangler pages deploy
-```
-
-The key is the one PortAI sends as `X-PortAI-Key`. Without it the server answers 403.
-To use a domain such as `opensearch.multiportllc.com`, add it under the project's **Custom domains**.
+The search server needs a key, the one PortAI sends as `X-PortAI-Key`; without it the server answers 403. In the Cloudflare dashboard, add it to the project under **Settings → Variables and Secrets** as a secret named `SEARXNG_KEY`, then redeploy.
 
 ## Develop
 
