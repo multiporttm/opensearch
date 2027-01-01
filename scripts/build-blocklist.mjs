@@ -20,12 +20,24 @@ const SOURCES = [
   key && { name: 'URLhaus', url: `https://urlhaus-api.abuse.ch/v2/files/exports/${encodeURIComponent(key)}/recent.csv`, read: (t) => urls(lines(t).map((l) => l.split('","')[2] || '')), min: 100 },
 ].filter(Boolean);
 
+// Some list servers are slow: wait longer the second and third time.
+async function download(url) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const res = await fetch(url, { headers: { 'User-Agent': 'OpenSearch-blocklist/1.0' }, signal: AbortSignal.timeout(attempt * 120_000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.text();
+    } catch (e) {
+      if (attempt === 3) throw e;
+      console.log(`retrying ${new URL(url).host}: ${e.message}`);
+    }
+  }
+}
+
 const all = new Set();
 for (const s of SOURCES) {
   try {
-    const res = await fetch(s.url, { headers: { 'User-Agent': 'OpenSearch-blocklist/1.0' }, signal: AbortSignal.timeout(120_000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const found = s.read(await res.text());
+    const found = s.read(await download(s.url));
     if (found.length < s.min) throw new Error(`only ${found.length} entries`);
     for (const k of found) all.add(k);
     console.log(`${s.name}: ${found.length}`);
