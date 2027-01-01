@@ -7,7 +7,6 @@ const el = (tag, props = {}, ...kids) => {
 // All remote text goes in as text nodes, and only http(s) links are made.
 const link = (url, props, ...kids) => el('a', { ...props, ...(/^https?:\/\//i.test(url) ? { href: url, rel: 'noreferrer noopener' } : {}) }, ...kids);
 
-const wantsAnswer = (q) => /\?$|^(who|what|when|where|why|how|which|can|does|do|is|are|should|explain|define)\b|\b(multiport|portai|vs|versus|difference between)\b/i.test(q);
 
 // Only Multiport's own domain and its subdomains get the official mark.
 const isOfficial = (url) => { try { return /(^|\.)multiportllc\.com$/.test(new URL(url).hostname); } catch { return false; } };
@@ -86,9 +85,8 @@ function render() {
       if (!answering) return;
       const known = await instant;
       if (id !== run) return;
-      // The box only appears when there is something to put in it: an answer, or a question for PortAI.
-      // Calculator and live data already are the answer.
-      if (!['math', 'tool'].includes(known?.type) && wantsAnswer(q)) askPortAI(q, id);
+      // An AI model writes the answer for every search. Calculator and live data already are the answer.
+      if (!['math', 'tool'].includes(known?.type)) askPortAI(q, id);
     })
     .catch((e) => { if (id === run) { $('results').replaceChildren(); $('status').textContent = e.message; } });
 }
@@ -115,7 +113,7 @@ async function askPortAI(q, id) {
     if (id !== run) return;
     $('answer').className = 'card';
     $('answer-body').replaceChildren(
-      el('small', { textContent: 'Instant Answer · PortAI' }),
+      el('small', { textContent: 'AI answer · PortAI on Workers AI' }),
       el('p', { textContent: a.text }),
       a.sources.length ? el('p', { className: 'sources' }, ...a.sources.slice(0, 3).map((s) => link(s.url, { textContent: s.title }))) : '',
     );

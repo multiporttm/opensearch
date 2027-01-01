@@ -18,10 +18,10 @@ export async function onRequestPost(context) {
   const key = new Request(`https://answers.opensearch.invalid/${await sha256(q.toLowerCase())}`);
   const hit = await cache?.match(key);
   if (hit) return json(await hit.json());
-  const over = await limited(context, 'ask', { perMinute: 6, perDay: 40 });
+  const over = await limited(context, 'ask', { perMinute: 10, perDay: 80 });
   if (over) return over;
   // Everyone together: this allowance is shared with PortAI.
-  const all = await rateLimit(env, 'os-ask-all', 'all', { perDay: 150 });
+  const all = await rateLimit(env, 'os-ask-all', 'all', { perDay: 250 });
   if (!all.ok) return rateLimitResponse(all);
 
   // Questions about Multiport are answered from PortAI's knowledge: the web only knows multiport valves.

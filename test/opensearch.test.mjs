@@ -51,6 +51,7 @@ test('PortAI knowledge answers Multiport questions', () => {
   assert.equal(knowledgeAnswer('who made multiport').title, 'About Multiport');
   assert.match(knowledgeAnswer('multiport').text, /Michael Elyan/);
   assert.equal(knowledgeAnswer('qzxv blorp'), null);
+  assert.equal(knowledgeAnswer('google'), null); // general notes go to the AI, not onto the page
 });
 
 test('search sends the key and keeps only web links', async () => {
