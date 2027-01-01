@@ -30,6 +30,8 @@ import { addClick, clickReport, countable } from '../lib/clicks.mjs';
 import { officialResults } from '../lib/official.mjs';
 import { isClickFix } from '../lib/crawl.mjs';
 
+import { onRequestPost as clickApi } from '../functions/api/click.js';
+
 const offline = async () => { throw new Error('offline'); };
 
 test('calculator', () => {
@@ -256,4 +258,14 @@ test('a DNS TXT record alone verifies a site', async (t) => {
   assert.match((await call({ action: 'verify', host: 'c.com', clicksOnly: true })).error, /not found/);
   record = `"opensearch-verification=${token}"`;
   assert.equal((await call({ action: 'verify', host: 'c.com', clicksOnly: true })).done, true);
+});
+
+test('clicks are counted from our own pages only', async () => {
+  const db = d1();
+  const send = (headers) => clickApi({ env: { DB: db }, request: new Request('https://x.example/api/click', { method: 'POST', headers, body: JSON.stringify({ url: 'https://a.com/' }) }) });
+  await send({ Origin: 'https://x.example' });
+  await send({ Origin: 'null', 'Sec-Fetch-Site': 'same-origin' });
+  await send({ Origin: 'null', 'Sec-Fetch-Site': 'cross-site' });
+  await send({ Origin: 'https://evil.example' });
+  assert.equal((await clickReport(db)).days.at(-1).n, 2);
 });
