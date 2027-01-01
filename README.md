@@ -22,7 +22,7 @@ Keys and code snippets are at `/developers`. `GET /api/v1/search?q=…` takes `A
 
 ## Blocked sites
 
-Our own picks are in `lib/blocked.mjs`. `scripts/build-blocklist.mjs` (the Pages build command) packs HaGeZi TIF, CyberHost, OpenPhish, PhishTank and, with a `URLHAUS_AUTH_KEY` variable, URLhaus. The `opensearch-blocklist-refresh` Worker rebuilds the site every six hours.
+Our own picks are in `lib/blocked.mjs`. `scripts/build-blocklist.mjs` (the Pages build command) packs HaGeZi TIF, CyberHost, romainmarcoux, Phishing Army, OpenPhish, PhishTank and, with a `URLHAUS_AUTH_KEY` variable, URLhaus. The `opensearch-blocklist-refresh` Worker rebuilds the site every six hours.
 
 ## Deploy
 

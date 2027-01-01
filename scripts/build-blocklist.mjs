@@ -12,6 +12,9 @@ const key = process.env.URLHAUS_AUTH_KEY;
 const SOURCES = [
   { name: 'HaGeZi Threat Intelligence Feeds', url: 'https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif-onlydomains.txt', read: domains, min: 100_000, required: true },
   { name: 'CyberHost Malware and Phishing', url: 'https://lists.cyberhost.uk/malware.txt', read: domains, min: 10_000, required: true },
+  ...['aa', 'ab'].map((part) => ({ name: `romainmarcoux malicious domains (${part})`, url: `https://raw.githubusercontent.com/romainmarcoux/malicious-domains/main/full-domains-${part}.txt`, read: domains, min: 1000 })),
+  { name: 'Phishing Army', url: 'https://phishing.army/download/phishing_army_blocklist.txt', read: domains, min: 10_000 },
+  // Maltrail's list is left out on purpose: its licence does not allow building it into a public service.
   { name: 'OpenPhish', url: 'https://openphish.com/feed.txt', read: (t) => urls(lines(t)), min: 10 },
   { name: 'PhishTank', url: 'http://data.phishtank.com/data/online-valid.csv', read: (t) => urls(lines(t).slice(1).map((l) => (l.match(/^\d+,("?)(.*?)\1,http:\/\/www\.phishtank/) || [])[2] || '')), min: 100 },
   key && { name: 'URLhaus', url: `https://urlhaus-api.abuse.ch/v2/files/exports/${encodeURIComponent(key)}/recent.csv`, read: (t) => urls(lines(t).map((l) => l.split('","')[2] || '')), min: 100 },
