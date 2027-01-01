@@ -50,7 +50,7 @@ function siteCard(s) {
       dns,
       way('Code snippet', 'Add this tag inside <head> on your home page:', `<meta name="opensearch-verification" content="${s.token}">`),
       way('Text file', `Serve a file at https://${s.host}/opensearch-verification.txt containing:`, s.token),
-      el('p', { textContent: 'Already on Google, Brave, DuckDuckGo or any other search engine? Choose “clicks only”: you get the click dashboard and we never crawl your site.' }),
+      el('p', { textContent: 'Already on Google, Bing, Brave, DuckDuckGo or any other search engine? Choose “clicks only”: you get the click dashboard and we never crawl your site.' }),
       el('p', { className: 'row' },
         button('Verify for clicks only', (b) => act({ action: 'verify', host: s.host, clicksOnly: true }, b, () => 'Verified. Your clicks are shown below.'), 'primary'),
         button('Verify and crawl', (b) => act({ action: 'verify', host: s.host }, b, (o) => `Verified. ${o.indexed} pages indexed.`)),
