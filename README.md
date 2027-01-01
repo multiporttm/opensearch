@@ -24,6 +24,10 @@ Keys and code snippets are at `/developers`. `GET /api/v1/search?q=…` takes `A
 
 Our own picks are in `lib/blocked.mjs`. `scripts/build-blocklist.mjs` (the Pages build command) packs HaGeZi TIF, CyberHost, romainmarcoux, Phishing Army, OpenPhish, PhishTank and, with a `URLHAUS_AUTH_KEY` variable, URLhaus. The `opensearch-blocklist-refresh` Worker rebuilds the site every six hours.
 
+## Crawling
+
+Verify with a DNS TXT record, a meta tag or a text file. Sites are crawled 10 pages at a time from a queue in D1, up to 500 pages, and again daily. Pages that only appear after running JavaScript are not seen.
+
 ## Deploy
 
 Live at https://opensearch.multiportllc.com. The Cloudflare Pages project `multiport-opensearch` is connected to this repository, so each push to `main` deploys.

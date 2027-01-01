@@ -9,7 +9,11 @@ export async function onRequestGet(context) {
   const over = await limited(context, 'search', { perMinute: 30, perDay: 600 });
   if (over) return over;
   try {
-    return json(await runSearch(context, p, q));
+    context.timing = {};
+    const res = json(await runSearch(context, p, q));
+    // How long each part took, readable in the browser's network tools.
+    res.headers.set('Server-Timing', Object.entries(context.timing).map(([k, v]) => `${k};dur=${v}`).join(', '));
+    return res;
   } catch (e) {
     return json({ error: searchError(e) }, 502);
   }

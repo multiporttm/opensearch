@@ -25,6 +25,7 @@ import { isBlocked } from '../lib/blocked.mjs';
 
 import { pack, listed, urlKey } from '../lib/blockhash.mjs';
 
+import { startCrawl, stepCrawl } from '../lib/crawler.mjs';
 import { officialResults } from '../lib/official.mjs';
 import { isClickFix } from '../lib/crawl.mjs';
 
@@ -196,4 +197,16 @@ test('userinfo tricks, CrashFix, ConsentFix and official AI tool sites', () => {
   assert.ok(!isClickFix('How to fix this error: open PowerShell and read the log.'));
   assert.equal(officialResults('download claude desktop')[0].url, 'https://claude.com/download');
   assert.deepEqual(officialResults('claude monet paintings'), []);
+});
+
+test('the crawler works through a whole site in steps and forgets removed pages', async () => {
+  const db = d1();
+  const pages = { '/': `<title>Home</title>${Array.from({ length: 25 }, (_, i) => `<a href="/p${i}">x</a>`).join('')}` };
+  for (let i = 0; i < 25; i++) pages[`/p${i}`] = `<title>Page ${i}</title>word${i}`;
+  const run = async () => { await startCrawl(db, 'a.com', site(pages)); let s; do s = await stepCrawl(db, 'a.com', site(pages)); while (!s.done); return s; };
+  assert.equal((await run()).indexed, 26);
+  delete pages['/p3'];
+  assert.equal((await run()).indexed, 25);
+  assert.deepEqual(await searchIndex(db, 'word3'), []);
+  assert.equal((await searchIndex(db, 'word24')).length, 1);
 });

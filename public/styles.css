@@ -58,12 +58,16 @@ main { display: grid; grid-template-columns: minmax(0, 720px) minmax(0, 420px); 
 .card p { white-space: pre-line; margin: 6px 0; }
 .card.math p, .card.tool h2 { font-size: 28px; font-weight: 600; }
 small { color: var(--muted); }
-article { display: flex; gap: 16px; margin: 0 0 28px; overflow-wrap: anywhere; }
-article > div { min-width: 0; }
-article img { width: 160px; height: 100px; object-fit: cover; border-radius: 10px; flex: none; }
-article h3 { margin: 2px 0; font-size: 20px; font-weight: 500; line-height: 1.35; }
-article p { margin: 2px 0; }
-cite { display: block; font-style: normal; font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+article { display: flex; justify-content: space-between; gap: 20px; margin: 0 0 30px; overflow-wrap: anywhere; }
+article > div { min-width: 0; flex: 1; }
+article > img { width: 150px; height: 96px; object-fit: cover; border-radius: 12px; flex: none; }
+.site { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.site > div { min-width: 0; line-height: 1.35; }
+.favicon { width: 28px; height: 28px; flex: none; padding: 4px; border: 1px solid var(--border); border-radius: 50%; background: #fff; object-fit: contain; }
+.name { display: block; font-size: 14px; font-weight: 500; }
+cite { display: block; font-style: normal; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+article h3 { margin: 2px 0 4px; font-size: 20px; font-weight: 500; line-height: 1.35; }
+article p { margin: 0; color: var(--muted); font-size: 14.5px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .chip { margin: 3px; }
 .images main { display: block; padding: 18px 32px; }
 .images #tabs { padding-left: 196px; }
@@ -109,7 +113,9 @@ td small { display: block; overflow-wrap: anywhere; }
 @media (max-width: 700px) {
   header, main, .images main { padding-left: 16px; padding-right: 16px; }
   #tabs, .images #tabs { flex-basis: calc(100% + 32px); margin: 0 -16px; padding-left: 16px; }
-  article img { width: 96px; height: 70px; }
+  article > img { width: 92px; height: 68px; }
   footer { padding-left: 16px; padding-right: 16px; }
 }
 .official { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 8px; border-radius: 50%; background: #5b3df0; color: #fff; font-size: 12px; font-weight: 700; vertical-align: 2px; cursor: help; }
+.name .official { width: 14px; height: 14px; font-size: 9px; margin-left: 6px; vertical-align: 0; }
+details summary { cursor: pointer; font-weight: 500; margin-top: 8px; }

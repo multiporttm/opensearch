@@ -2,12 +2,22 @@
 import { json, limited } from '../../lib/http.mjs';
 import { sha256 } from '../../lib/cache.mjs';
 import { apiError, keyHash } from '../../lib/api.mjs';
-import { crawl, getText, metaContent, parsePage, publicHost } from '../../lib/crawl.mjs';
-import { saveSite, savePage } from '../../lib/index-store.mjs';
+import { getText, metaContent, parsePage, publicHost } from '../../lib/crawl.mjs';
+import { startCrawl, stepCrawl, MAX_PAGES } from '../../lib/crawler.mjs';
+import { savePage } from '../../lib/index-store.mjs';
 
 const MAX_SITES = 10;
-const MAX_PAGES = 200;
 const tokenFor = async (owner, host) => (await sha256(`verify:${owner}:${host}`)).slice(0, 32);
+
+/** The owner can prove it three ways: a DNS TXT record, a meta tag, or a text file. */
+async function proven(host, token) {
+  const dns = await getText(`https://cloudflare-dns.com/dns-query?name=${host}&type=TXT`, (url, init) => fetch(url, { ...init, headers: { Accept: 'application/dns-json' } }));
+  try {
+    if ((JSON.parse(dns).Answer || []).some((a) => String(a.data).replace(/"/g, '').trim() === `opensearch-verification=${token}`)) return true;
+  } catch { /* no DNS answer */ }
+  if ((await getText(`https://${host}/opensearch-verification.txt`))?.trim() === token) return true;
+  return metaContent((await getText(`https://${host}/`)) || '', 'opensearch-verification') === token;
+}
 
 export async function onRequestGet(context) {
   const { env } = context;
@@ -20,6 +30,7 @@ export async function onRequestGet(context) {
     host: s.host,
     verified: !!s.verified,
     indexedAt: s.indexed_at,
+    crawl: s.verified ? await env.DB.prepare('SELECT COUNT(*) AS total, SUM(done = 0) AS left FROM queue WHERE host = ?').bind(s.host).first() : null,
     token: await tokenFor(owner, s.host),
     pages: s.verified ? (await env.DB.prepare('SELECT p.url, p.title, COALESCE(SUM(s.impressions), 0) AS impressions, COALESCE(SUM(s.clicks), 0) AS clicks FROM pages p LEFT JOIN stats s ON s.url = p.url AND s.day >= ? WHERE p.host = ? GROUP BY p.url, p.title ORDER BY impressions DESC, p.url').bind(since, s.host).all()).results : [],
   })));
@@ -31,9 +42,9 @@ export async function onRequestPost(context) {
   if (!env.DB) return apiError('The Console is not set up here.', 503);
   const owner = await keyHash(context);
   if (!owner) return apiError('Unknown API key.', 401);
-  const over = await limited(context, 'console', { perMinute: 10, perDay: 100 });
-  if (over) return over;
   const { action, host: typed, url } = await request.json().catch(() => ({}));
+  const over = action === 'step' ? await limited(context, 'crawl', { perMinute: 40, perDay: 600 }) : await limited(context, 'console', { perMinute: 10, perDay: 100 });
+  if (over) return over;
   const host = publicHost(String(typed || ''));
   if (!host) return apiError('Enter a domain such as example.com.', 400);
   const db = env.DB;
@@ -51,17 +62,14 @@ export async function onRequestPost(context) {
 
   if (action === 'remove') {
     if (site.verified) {
-      await db.batch([db.prepare('DELETE FROM stats WHERE url IN (SELECT url FROM pages WHERE host = ?)').bind(host), db.prepare('DELETE FROM pages WHERE host = ?').bind(host)]);
+      await db.batch([db.prepare('DELETE FROM stats WHERE url IN (SELECT url FROM pages WHERE host = ?)').bind(host), ...['pages', 'queue', 'crawls'].map((t) => db.prepare(`DELETE FROM ${t} WHERE host = ?`).bind(host))]);
     }
     await db.prepare('DELETE FROM sites WHERE host = ? AND owner = ?').bind(host, owner).run();
     return json({ removed: true });
   }
 
   if (action === 'verify' && !site.verified) {
-    const token = await tokenFor(owner, host);
-    const file = (await getText(`https://${host}/opensearch-verification.txt`))?.trim();
-    const home = file === token ? '' : (await getText(`https://${host}/`)) || '';
-    if (file !== token && metaContent(home, 'opensearch-verification') !== token) return apiError('The code was not found on the site yet.', 400);
+    if (!(await proven(host, await tokenFor(owner, host)))) return apiError('The code was not found yet. DNS changes can take a few minutes.', 400);
     // Whoever proved control last is the owner.
     await db.batch([
       db.prepare('UPDATE sites SET verified = 0 WHERE host = ?').bind(host),
@@ -82,8 +90,10 @@ export async function onRequestPost(context) {
     await savePage(db, host, page);
     return json({ indexed: 1 });
   }
-  if (action !== 'verify' && action !== 'index') return apiError('Unknown action.', 400);
-  const count = await saveSite(db, host, await crawl(host));
-  await db.prepare('UPDATE sites SET indexed_at = ? WHERE host = ? AND owner = ?').bind(Date.now(), host, owner).run();
-  return json({ indexed: count });
+  if (action !== 'verify' && action !== 'index' && action !== 'step') return apiError('Unknown action.', 400);
+  if (action !== 'step') {
+    await startCrawl(db, host);
+    await db.prepare('UPDATE sites SET indexed_at = ? WHERE host = ? AND owner = ?').bind(Date.now(), host, owner).run();
+  }
+  return json(await stepCrawl(db, host));
 }

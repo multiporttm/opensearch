@@ -13,6 +13,18 @@ const wantsAnswer = (q) => /\?$|^(who|what|when|where|why|how|which|can|does|do|
 const isOfficial = (url) => { try { return /(^|\.)multiportllc\.com$/.test(new URL(url).hostname); } catch { return false; } };
 const officialMark = (url) => (isOfficial(url) ? el('span', { className: 'official', textContent: '✓', title: 'Official Multiport site', role: 'img', ariaLabel: 'Official Multiport site' }) : '');
 
+// A readable name and breadcrumb for a result's site.
+const NAMES = { youtube: 'YouTube', github: 'GitHub', linkedin: 'LinkedIn', wikipedia: 'Wikipedia', multiportllc: 'Multiport', stackoverflow: 'Stack Overflow' };
+function siteOf(url) {
+  try {
+    const u = new URL(url);
+    const parts = u.hostname.replace(/^www\./, '').split('.');
+    const main = parts.length > 2 && parts[parts.length - 2].length <= 3 ? parts[parts.length - 3] : parts[parts.length - 2] || parts[0];
+    const path = u.pathname.split('/').filter(Boolean).slice(0, 2).map((p) => { try { return decodeURIComponent(p); } catch { return p; } });
+    return { host: u.hostname, name: NAMES[main] || main.charAt(0).toUpperCase() + main.slice(1), trail: [u.hostname.replace(/^www\./, ''), ...path].join(' › ') };
+  } catch { return { host: '', name: url, trail: url }; }
+}
+
 const params = () => new URLSearchParams(location.search);
 let run = 0;
 
@@ -132,12 +144,15 @@ function showResults(data, category, page) {
     }
     // Pages from our own index count clicks (the page's address only).
     const count = r.indexed ? () => navigator.sendBeacon('/api/click', new Blob([JSON.stringify({ url: r.url })], { type: 'application/json' })) : null;
-    box.append(el('article', {}, thumb,
+    const site = siteOf(r.url);
+    box.append(el('article', {},
       el('div', {},
-        el('cite', { textContent: r.url }),
-        el('h3', {}, link(r.url, { textContent: r.title, onclick: count }), officialMark(r.url)),
-        el('p', { textContent: [r.date, r.content].filter(Boolean).join(' · ') }),
-        el('small', { textContent: r.engines.join(', ') }))));
+        el('div', { className: 'site' },
+          el('img', { className: 'favicon', src: `/api/icon?${new URLSearchParams({ host: site.host })}`, alt: '', width: 28, height: 28, loading: 'lazy' }),
+          el('div', {}, el('span', { className: 'name' }, site.name, officialMark(r.url)), el('cite', { textContent: site.trail }))),
+        el('h3', {}, link(r.url, { textContent: r.title, onclick: count })),
+        el('p', { textContent: [r.date, r.content].filter(Boolean).join(' · ') })),
+      thumb));
   }
   if (data.suggestions.length && category === 'general') {
     box.append(el('div', { className: 'related' }, el('strong', { textContent: 'Related: ' }), ...data.suggestions.map((s) => el('button', { className: 'chip', textContent: s, onclick: () => go({ q: s, p: '' }) }))));

@@ -17,7 +17,16 @@ async function api(method, body) {
 async function act(body, button, done) {
   if (button) button.disabled = true;
   note('Working… reading a site can take a minute.');
-  try { const out = await api('POST', body); await load(); note(done?.(out) || 'Done.'); }
+  try {
+    let out = await api('POST', body);
+    // Crawls go a few pages at a time; keep going while this page is open.
+    while (out.left > 0) {
+      note(`Crawling ${body.host}: ${out.indexed} pages indexed, ${out.left} to go. You can close this page; it carries on.`);
+      out = await api('POST', { action: 'step', host: body.host });
+    }
+    await load();
+    note(done?.(out) || 'Done.');
+  }
   catch (e) { note(e.message); if (button) button.disabled = false; }
 }
 
@@ -26,19 +35,21 @@ const button = (textContent, onclick, className = '') => el('button', { type: 'b
 function siteCard(s) {
   const remove = button('Remove', (b) => { if (confirm(`Remove ${s.host}?`)) act({ action: 'remove', host: s.host }, b); });
   if (!s.verified) {
+    const way = (title, help, code, open) => el('details', { open }, el('summary', { textContent: title }), el('p', { textContent: help }), el('pre', { textContent: code }));
     return el('section', { className: 'card' }, el('h2', { textContent: s.host }),
-      el('p', { textContent: 'Prove it is yours. Add this tag inside <head> on your home page:' }),
-      el('pre', { textContent: `<meta name="opensearch-verification" content="${s.token}">` }),
-      el('p', { textContent: `Or serve a file at https://${s.host}/opensearch-verification.txt containing:` }),
-      el('pre', { textContent: s.token }),
-      el('p', { className: 'row' }, button('Verify and index', (b) => act({ action: 'verify', host: s.host }, b, (o) => `Verified. ${o.indexed} pages indexed.`), 'primary'), remove));
+      el('p', { textContent: 'Prove it is yours. Pick any one way:' }),
+      way('DNS record', `Add a TXT record for ${s.host} with this value:`, `opensearch-verification=${s.token}`, true),
+      way('Code snippet', 'Add this tag inside <head> on your home page:', `<meta name="opensearch-verification" content="${s.token}">`),
+      way('Text file', `Serve a file at https://${s.host}/opensearch-verification.txt containing:`, s.token),
+      el('p', { className: 'row' }, button('Verify and crawl', (b) => act({ action: 'verify', host: s.host }, b, (o) => `Verified. ${o.indexed} pages indexed.`), 'primary'), remove));
   }
   const total = (k) => s.pages.reduce((n, p) => n + p[k], 0);
   const url = el('input', { type: 'url', placeholder: `https://${s.host}/new-page`, ariaLabel: 'Page to index' });
   const stat = (label, value) => el('div', {}, el('strong', { textContent: value.toLocaleString() }), el('small', { textContent: label }));
   return el('section', { className: 'card' }, el('h2', { textContent: s.host }),
     el('div', { className: 'stats' }, stat('Pages indexed', s.pages.length), stat('Shown, last 28 days', total('impressions')), stat('Clicks, last 28 days', total('clicks'))),
-    el('p', { className: 'row' }, button('Read the site again', (b) => act({ action: 'index', host: s.host }, b, (o) => `${o.indexed} pages indexed.`), 'primary'), remove),
+    s.crawl?.left ? el('p', { textContent: `Still crawling: ${s.crawl.left} pages to go.` }) : '',
+    el('p', { className: 'row' }, button('Crawl the site again', (b) => act({ action: 'index', host: s.host }, b, (o) => `${o.indexed} pages indexed.`), 'primary'), remove),
     el('p', { className: 'row' }, url, button('Index this page', (b) => act({ action: 'url', host: s.host, url: url.value }, b))),
     el('div', { className: 'scroll' }, el('table', {}, el('tr', {}, ...['Page', 'Shown', 'Clicks'].map((t) => el('th', { textContent: t }))),
       ...s.pages.map((p) => el('tr', {}, el('td', {}, el('span', { textContent: p.title }), el('small', { textContent: p.url })), el('td', { textContent: p.impressions }), el('td', { textContent: p.clicks }))))));
