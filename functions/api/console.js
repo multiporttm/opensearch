@@ -4,6 +4,7 @@ import { sha256 } from '../../lib/cache.mjs';
 import { apiError, keyHash } from '../../lib/api.mjs';
 import { getText, metaContent, parsePage, publicHost } from '../../lib/crawl.mjs';
 import { startCrawl, stepCrawl, MAX_PAGES } from '../../lib/crawler.mjs';
+import { siteClicks } from '../../lib/clicks.mjs';
 import { savePage } from '../../lib/index-store.mjs';
 
 const MAX_SITES = 10;
@@ -24,15 +25,16 @@ export async function onRequestGet(context) {
   if (!env.DB) return apiError('The Console is not set up here.', 503);
   const owner = await keyHash(context);
   if (!owner) return apiError('Unknown API key.', 401);
-  const since = new Date(Date.now() - 27 * 86_400_000).toISOString().slice(0, 10);
-  const { results: rows } = await env.DB.prepare('SELECT host, verified, indexed_at FROM sites WHERE owner = ? ORDER BY host').bind(owner).all();
+  const { results: rows } = await env.DB.prepare('SELECT host, verified, indexed_at, clicks_only FROM sites WHERE owner = ? ORDER BY host').bind(owner).all();
   const sites = await Promise.all(rows.map(async (s) => ({
     host: s.host,
     verified: !!s.verified,
+    clicksOnly: !!s.clicks_only,
     indexedAt: s.indexed_at,
     crawl: s.verified ? await env.DB.prepare('SELECT COUNT(*) AS total, SUM(done = 0) AS left FROM queue WHERE host = ?').bind(s.host).first() : null,
     token: await tokenFor(owner, s.host),
-    pages: s.verified ? (await env.DB.prepare('SELECT p.url, p.title, COALESCE(SUM(s.impressions), 0) AS impressions, COALESCE(SUM(s.clicks), 0) AS clicks FROM pages p LEFT JOIN stats s ON s.url = p.url AND s.day >= ? WHERE p.host = ? GROUP BY p.url, p.title ORDER BY impressions DESC, p.url').bind(since, s.host).all()).results : [],
+    indexed: s.verified ? (await env.DB.prepare('SELECT COUNT(*) AS n FROM pages WHERE host = ?').bind(s.host).first()).n : 0,
+    clicks: s.verified ? await siteClicks(env.DB, s.host) : null,
   })));
   return json({ sites });
 }
@@ -42,13 +44,13 @@ export async function onRequestPost(context) {
   if (!env.DB) return apiError('The Console is not set up here.', 503);
   const owner = await keyHash(context);
   if (!owner) return apiError('Unknown API key.', 401);
-  const { action, host: typed, url } = await request.json().catch(() => ({}));
+  const { action, host: typed, url, clicksOnly } = await request.json().catch(() => ({}));
   const over = action === 'step' ? await limited(context, 'crawl', { perMinute: 40, perDay: 600 }) : await limited(context, 'console', { perMinute: 10, perDay: 100 });
   if (over) return over;
   const host = publicHost(String(typed || ''));
   if (!host) return apiError('Enter a domain such as example.com.', 400);
   const db = env.DB;
-  const site = await db.prepare('SELECT verified FROM sites WHERE host = ? AND owner = ?').bind(host, owner).first();
+  const site = await db.prepare('SELECT verified, clicks_only FROM sites WHERE host = ? AND owner = ?').bind(host, owner).first();
 
   if (action === 'add') {
     if (!site) {
@@ -62,7 +64,7 @@ export async function onRequestPost(context) {
 
   if (action === 'remove') {
     if (site.verified) {
-      await db.batch([db.prepare('DELETE FROM stats WHERE url IN (SELECT url FROM pages WHERE host = ?)').bind(host), ...['pages', 'queue', 'crawls'].map((t) => db.prepare(`DELETE FROM ${t} WHERE host = ?`).bind(host))]);
+      await db.batch(['pages', 'queue', 'crawls'].map((t) => db.prepare(`DELETE FROM ${t} WHERE host = ?`).bind(host)));
     }
     await db.prepare('DELETE FROM sites WHERE host = ? AND owner = ?').bind(host, owner).run();
     return json({ removed: true });
@@ -73,9 +75,13 @@ export async function onRequestPost(context) {
     // Whoever proved control last is the owner.
     await db.batch([
       db.prepare('UPDATE sites SET verified = 0 WHERE host = ?').bind(host),
-      db.prepare('UPDATE sites SET verified = 1 WHERE host = ? AND owner = ?').bind(host, owner),
+      db.prepare('UPDATE sites SET verified = 1, clicks_only = ? WHERE host = ? AND owner = ?').bind(clicksOnly ? 1 : 0, host, owner),
     ]);
+    // "Clicks only" is for sites already on the big search engines: prove ownership, never crawl.
+    if (clicksOnly) return json({ indexed: 0, done: true });
   } else if (!site.verified) return apiError('Verify the site first.', 403);
+
+  if (site.clicks_only && (action === 'url' || action === 'step')) return apiError('This site is set to clicks only.', 400);
 
   if (action === 'url') {
     let target;
@@ -93,7 +99,7 @@ export async function onRequestPost(context) {
   if (action !== 'verify' && action !== 'index' && action !== 'step') return apiError('Unknown action.', 400);
   if (action !== 'step') {
     await startCrawl(db, host);
-    await db.prepare('UPDATE sites SET indexed_at = ? WHERE host = ? AND owner = ?').bind(Date.now(), host, owner).run();
+    await db.prepare('UPDATE sites SET indexed_at = ?, clicks_only = 0 WHERE host = ? AND owner = ?').bind(Date.now(), host, owner).run();
   }
   return json(await stepCrawl(db, host));
 }

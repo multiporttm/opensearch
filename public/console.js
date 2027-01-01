@@ -50,18 +50,26 @@ function siteCard(s) {
       dns,
       way('Code snippet', 'Add this tag inside <head> on your home page:', `<meta name="opensearch-verification" content="${s.token}">`),
       way('Text file', `Serve a file at https://${s.host}/opensearch-verification.txt containing:`, s.token),
-      el('p', { className: 'row' }, button('Verify and crawl', (b) => act({ action: 'verify', host: s.host }, b, (o) => `Verified. ${o.indexed} pages indexed.`), 'primary'), remove));
+      el('p', { textContent: 'Already on Google, Brave, DuckDuckGo or any other search engine? Choose “clicks only”: you get the click dashboard and we never crawl your site.' }),
+      el('p', { className: 'row' },
+        button('Verify for clicks only', (b) => act({ action: 'verify', host: s.host, clicksOnly: true }, b, () => 'Verified. Your clicks are shown below.'), 'primary'),
+        button('Verify and crawl', (b) => act({ action: 'verify', host: s.host }, b, (o) => `Verified. ${o.indexed} pages indexed.`)),
+        remove));
   }
-  const total = (k) => s.pages.reduce((n, p) => n + p[k], 0);
   const url = el('input', { type: 'url', placeholder: `https://${s.host}/new-page`, ariaLabel: 'Page to index' });
   const stat = (label, value) => el('div', {}, el('strong', { textContent: value.toLocaleString() }), el('small', { textContent: label }));
+  const crawled = !s.clicksOnly;
   return el('section', { className: 'card' }, el('h2', { textContent: s.host }),
-    el('div', { className: 'stats' }, stat('Pages indexed', s.pages.length), stat('Shown, last 28 days', total('impressions')), stat('Clicks, last 28 days', total('clicks'))),
-    s.crawl?.left ? el('p', { textContent: `Still crawling: ${s.crawl.left} pages to go.` }) : '',
-    el('p', { className: 'row' }, button('Crawl the site again', (b) => act({ action: 'index', host: s.host }, b, (o) => `${o.indexed} pages indexed.`), 'primary'), remove),
-    el('p', { className: 'row' }, url, button('Index this page', (b) => act({ action: 'url', host: s.host, url: url.value }, b))),
-    el('div', { className: 'scroll' }, el('table', {}, el('tr', {}, ...['Page', 'Shown', 'Clicks'].map((t) => el('th', { textContent: t }))),
-      ...s.pages.map((p) => el('tr', {}, el('td', {}, el('span', { textContent: p.title }), el('small', { textContent: p.url })), el('td', { textContent: p.impressions }), el('td', { textContent: p.clicks }))))));
+    el('div', { className: 'stats' }, stat('Clicks to your site, last 28 days', s.clicks.total), crawled ? stat('Pages indexed', s.indexed) : ''),
+    crawled && s.crawl?.left ? el('p', { textContent: `Still crawling: ${s.crawl.left} pages to go.` }) : '',
+    crawled ? '' : el('p', { textContent: 'Clicks only: OpenSearch does not crawl this site.' }),
+    el('p', { className: 'row' }, crawled ? button('Crawl the site again', (b) => act({ action: 'index', host: s.host }, b, (o) => `${o.indexed} pages indexed.`), 'primary') : button('Also crawl my site', (b) => act({ action: 'index', host: s.host }, b, (o) => `${o.indexed} pages indexed.`)), remove),
+    crawled ? el('p', { className: 'row' }, url, button('Index this page', (b) => act({ action: 'url', host: s.host, url: url.value }, b))) : '',
+    el('h3', { textContent: 'Clicked pages' }),
+    s.clicks.links.length
+      ? el('div', { className: 'scroll' }, el('table', {}, el('tr', {}, ...['Page', 'Clicks'].map((t) => el('th', { textContent: t }))),
+        ...s.clicks.links.map((l) => el('tr', {}, el('td', { textContent: l.url }), el('td', { textContent: l.n })))))
+      : el('p', { textContent: 'No clicks from OpenSearch results yet.' }));
 }
 
 async function load() {

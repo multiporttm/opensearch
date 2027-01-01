@@ -15,7 +15,7 @@ import { onRequestPost as makeKey, onRequestDelete as revokeKey } from '../funct
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { crawl, publicHost, disallowed, parsePage } from '../lib/crawl.mjs';
-import { saveSite, searchIndex, countShown, countClick } from '../lib/index-store.mjs';
+import { saveSite, searchIndex } from '../lib/index-store.mjs';
 import { onRequestPost as consolePost, onRequestGet as consoleGet } from '../functions/api/console.js';
 import { sha256 } from '../lib/cache.mjs';
 
@@ -140,16 +140,11 @@ test('crawler stays public, obeys robots and noindex', async () => {
   assert.deepEqual(pages.map((p) => p.title), ['Home', 'Two']);
 });
 
-test('own index is searchable and counts views and clicks', async () => {
+test('own index is searchable', async () => {
   const db = d1();
   await saveSite(db, 'a.com', [{ url: 'https://a.com/two', title: 'Two', description: '', text: 'Purple bananas' }]);
   assert.equal((await searchIndex(db, 'purple "bananas" OR'.replace(' OR', '')))[0].url, 'https://a.com/two');
   assert.deepEqual(await searchIndex(db, 'purple apples'), []);
-  await countClick(db, 'https://a.com/two'); // never shown: not counted
-  await countShown(db, ['https://a.com/two']);
-  await countClick(db, 'https://a.com/two');
-  await countClick(db, 'https://a.com/two'); // more clicks than views: not counted
-  assert.deepEqual({ ...(await db.prepare('SELECT impressions, clicks FROM stats').first()) }, { impressions: 1, clicks: 1 });
 });
 
 test('Console indexes a site only after it is verified', async (t) => {
@@ -165,7 +160,11 @@ test('Console indexes a site only after it is verified', async (t) => {
   pages['/'] = `<meta name="opensearch-verification" content="${token}"><title>Mine</title>`;
   assert.equal((await call({ action: 'verify', host: 'a.com' })).indexed, 1);
   const list = await (await consoleGet({ env: { DB: db }, request: new Request('https://x.example/api/console', { headers: { Authorization: `Bearer ${key}` } }) })).json();
-  assert.equal(list.sites[0].pages[0].title, 'Mine');
+  assert.equal(list.sites[0].indexed, 1);
+  for (const u of ['https://a.com/never-indexed', 'https://www.a.com/other', 'https://www.a.com/other', 'https://nota.com/x', 'https://a.com.evil.net/']) await addClick(db, u);
+  const after = await (await consoleGet({ env: { DB: db }, request: new Request('https://x.example/api/console', { headers: { Authorization: `Bearer ${key}` } }) })).json();
+  assert.equal(after.sites[0].clicks.total, 3);
+  assert.deepEqual(after.sites[0].clicks.links.map((l) => l.url), ['https://www.a.com/other', 'https://a.com/never-indexed']);
 });
 
 test('pages ask for the current CSS, scripts and logo (npm run stamp)', () => {
@@ -224,4 +223,22 @@ test('clicks are counted per address without search words', async () => {
   assert.equal(r.days.length, 28);
   assert.deepEqual({ ...r.links[0] }, { url: 'https://a.com/x', n: 2 });
   assert.deepEqual(r.sites.map((s) => [s.site, s.n]), [['a.com', 2], ['b.org', 1]]);
+});
+
+test('a clicks-only site is verified but never crawled', async (t) => {
+  const db = d1();
+  const key = `os_${'b'.repeat(48)}`;
+  await db.prepare('INSERT INTO api_keys (hash, created) VALUES (?, 0)').bind(await sha256(key)).run();
+  const pages = { '/': '<title>Mine</title>' };
+  t.mock.method(globalThis, 'fetch', site(pages));
+  const headers = { Authorization: `Bearer ${key}` };
+  const call = async (body) => (await consolePost({ env: { DB: db }, request: new Request('https://x.example/api/console', { method: 'POST', headers, body: JSON.stringify(body) }) })).json();
+  const { token } = await call({ action: 'add', host: 'b.com' });
+  pages['/'] = `<meta name="opensearch-verification" content="${token}">`;
+  assert.equal((await call({ action: 'verify', host: 'b.com', clicksOnly: true })).indexed, 0);
+  assert.match((await call({ action: 'url', host: 'b.com', url: 'https://b.com/x' })).error, /clicks only/);
+  assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM crawls').first()).n, 0);
+  await addClick(db, 'https://b.com/x');
+  const list = await (await consoleGet({ env: { DB: db }, request: new Request('https://x.example/api/console', { headers }) })).json();
+  assert.deepEqual([list.sites[0].clicksOnly, list.sites[0].clicks.total, list.sites[0].indexed], [true, 1, 0]);
 });
