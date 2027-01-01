@@ -9,6 +9,10 @@ const link = (url, props, ...kids) => el('a', { ...props, ...(/^https?:\/\//i.te
 
 const wantsAnswer = (q) => /\?$|^(who|what|when|where|why|how|which|can|does|do|is|are|should|explain|define)\b|\b(multiport|portai|vs|versus|difference between)\b/i.test(q);
 
+// Only Multiport's own domain and its subdomains get the official mark.
+const isOfficial = (url) => { try { return /(^|\.)multiportllc\.com$/.test(new URL(url).hostname); } catch { return false; } };
+const officialMark = (url) => (isOfficial(url) ? el('span', { className: 'official', textContent: '✓', title: 'Official Multiport site', role: 'img', ariaLabel: 'Official Multiport site' }) : '');
+
 const params = () => new URLSearchParams(location.search);
 let run = 0;
 
@@ -131,7 +135,7 @@ function showResults(data, category, page) {
     box.append(el('article', {}, thumb,
       el('div', {},
         el('cite', { textContent: r.url }),
-        el('h3', {}, link(r.url, { textContent: r.title, onclick: count })),
+        el('h3', {}, link(r.url, { textContent: r.title, onclick: count }), officialMark(r.url)),
         el('p', { textContent: [r.date, r.content].filter(Boolean).join(' · ') }),
         el('small', { textContent: r.engines.join(', ') }))));
   }

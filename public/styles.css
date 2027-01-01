@@ -112,3 +112,4 @@ td small { display: block; overflow-wrap: anywhere; }
   article img { width: 96px; height: 70px; }
   footer { padding-left: 16px; padding-right: 16px; }
 }
+.official { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 8px; border-radius: 50%; background: #5b3df0; color: #fff; font-size: 12px; font-weight: 700; vertical-align: 2px; cursor: help; }

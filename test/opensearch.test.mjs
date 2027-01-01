@@ -23,6 +23,8 @@ import { stamp, pages } from '../scripts/stamp.mjs';
 
 import { isBlocked } from '../lib/blocked.mjs';
 
+import { pack, listed, urlKey } from '../lib/blockhash.mjs';
+
 const offline = async () => { throw new Error('offline'); };
 
 test('calculator', () => {
@@ -167,4 +169,10 @@ test('pages ask for the current CSS, scripts and logo (npm run stamp)', () => {
 test('blocked sites stay out, look-alike names do not match', () => {
   for (const u of ['https://www.9minecraft.net/', 'https://builds.9minecraft.net/search/', 'https://www.youtube.com/@9minecraftofficial']) assert.ok(isBlocked(u), u);
   for (const u of ['https://not9minecraft.net/', 'https://www.youtube.com/@minecraft', 'https://www.minecraft.net/']) assert.ok(!isBlocked(u), u);
+});
+
+test('security lists block domains with subdomains, and exact addresses', () => {
+  const table = pack(['bad.example', urlKey('http://shared.github.io/phish?x=1'), ...Array.from({ length: 5000 }, (_, i) => `n${i}.test`)]);
+  for (const u of ['https://bad.example/a', 'https://login.bad.example/', 'https://shared.github.io/phish?x=1', 'https://n4999.test/']) assert.ok(listed(table, u), u);
+  for (const u of ['https://notbad.example/', 'https://example/', 'https://shared.github.io/', 'https://shared.github.io/phish', 'https://github.io/']) assert.ok(!listed(table, u), u);
 });

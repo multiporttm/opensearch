@@ -20,6 +20,10 @@ Keys and code snippets are at `/developers`. `GET /api/v1/search?q=…` takes `A
 
 `/console` lets a site owner (signed in with an API key) prove a domain is theirs with a meta tag or text file, have OpenSearchBot read it, and see how often its pages are shown and clicked. It obeys `robots.txt` and `noindex`. Pages live in D1 (`schema.sql`). Multiport's own sites are refreshed with `POST /api/seed {"host": "…"}`, once an hour per host. Nothing re-reads sites on a schedule.
 
+## Blocked sites
+
+Our own picks are in `lib/blocked.mjs`. `scripts/build-blocklist.mjs` (the Pages build command) packs HaGeZi TIF, CyberHost, OpenPhish, PhishTank and, with a `URLHAUS_AUTH_KEY` variable, URLhaus. The `opensearch-blocklist-refresh` Worker rebuilds the site every six hours.
+
 ## Deploy
 
 Live at https://opensearch.multiportllc.com. The Cloudflare Pages project `multiport-opensearch` is connected to this repository, so each push to `main` deploys.

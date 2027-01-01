@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="light dark">
   <title>API · OpenSearch</title>
   <link rel="icon" href="/icon.svg?v=d7fea41a28" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css?v=b57b442701">
+  <link rel="stylesheet" href="/styles.css?v=9d5dffb31b">
   <script type="module" src="/developers.js?v=eeb0b99b54"></script>
 </head>
 <body class="docs">
@@ -51,6 +51,8 @@ for r in res.json()["results"]:
       <li><code>time</code>: day, month or year</li>
       <li><code>safe</code>: 0 off, 1 moderate (default), 2 strict</li>
     </ul>
+    <h2>Safety filtering</h2>
+    <p>Results on these lists are removed: <a href="https://github.com/hagezi/dns-blocklists">HaGeZi Threat Intelligence Feeds</a> (GPL-3.0), <a href="https://cyberhost.uk/malware-blocklist/">CyberHost Malware and Phishing Blocklist</a> (CC BY-SA 4.0), <a href="https://openphish.com">OpenPhish</a> and <a href="https://phishtank.org">PhishTank</a>. Updated every six hours.</p>
     <h2>Limits</h2>
     <p>20 requests a minute and 300 a day per key. All keys together share 3,000 a day. Keep your key in server code, not in a public web page.</p>
   </main>
