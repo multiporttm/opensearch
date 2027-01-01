@@ -26,6 +26,7 @@ import { isBlocked } from '../lib/blocked.mjs';
 import { pack, listed, urlKey } from '../lib/blockhash.mjs';
 
 import { startCrawl, stepCrawl } from '../lib/crawler.mjs';
+import { addClick, clickReport, countable } from '../lib/clicks.mjs';
 import { officialResults } from '../lib/official.mjs';
 import { isClickFix } from '../lib/crawl.mjs';
 
@@ -209,4 +210,17 @@ test('the crawler works through a whole site in steps and forgets removed pages'
   assert.equal((await run()).indexed, 25);
   assert.deepEqual(await searchIndex(db, 'word3'), []);
   assert.equal((await searchIndex(db, 'word24')).length, 1);
+});
+
+test('clicks are counted per address without search words', async () => {
+  assert.equal(countable('https://a.com/s?q=secret#x'), 'https://a.com/s');
+  assert.equal(countable('https://www.youtube.com/watch?v=abc&t=3'), 'https://www.youtube.com/watch?v=abc');
+  assert.equal(countable('javascript:alert(1)'), '');
+  const db = d1();
+  for (const u of ['https://a.com/x', 'https://a.com/x?q=1', 'https://b.org/']) await addClick(db, u);
+  const r = await clickReport(db);
+  assert.equal(r.days.at(-1).n, 3);
+  assert.equal(r.days.length, 28);
+  assert.deepEqual({ ...r.links[0] }, { url: 'https://a.com/x', n: 2 });
+  assert.deepEqual(r.sites.map((s) => [s.site, s.n]), [['a.com', 2], ['b.org', 1]]);
 });

@@ -142,15 +142,13 @@ function showResults(data, category, page) {
       box.append(link(r.url, { className: 'shot', title: r.title }, thumb, el('span', { textContent: r.title })));
       continue;
     }
-    // Pages from our own index count clicks (the page's address only).
-    const count = r.indexed ? () => navigator.sendBeacon('/api/click', new Blob([JSON.stringify({ url: r.url })], { type: 'application/json' })) : null;
     const site = siteOf(r.url);
     box.append(el('article', {},
       el('div', {},
         el('div', { className: 'site' },
           el('img', { className: 'favicon', src: `/api/icon?${new URLSearchParams({ host: site.host })}`, alt: '', width: 28, height: 28, loading: 'lazy' }),
           el('div', {}, el('span', { className: 'name' }, site.name, officialMark(r.url)), el('cite', { textContent: site.trail }))),
-        el('h3', {}, link(r.url, { textContent: r.title, onclick: count })),
+        el('h3', {}, link(r.url, { textContent: r.title })),
         el('p', { textContent: [r.date, r.content].filter(Boolean).join(' · ') })),
       thumb));
   }
@@ -166,6 +164,13 @@ function showResults(data, category, page) {
 
 $('ask-btn').addEventListener('click', () => askPortAI(params().get('q'), run));
 
+// Count clicks on result links (the address only), including opening in a new tab.
+for (const type of ['click', 'auxclick']) {
+  $('main').addEventListener(type, (e) => {
+    const a = e.target.closest('#results a[href], #side a[href], #answer-body a[href]');
+    if (a && e.button < 2) navigator.sendBeacon('/api/click', new Blob([JSON.stringify({ url: a.href })], { type: 'application/json' }));
+  });
+}
 $('form').addEventListener('submit', (e) => { e.preventDefault(); go({ q: $('q').value.trim(), p: '' }); });
 $('tabs').addEventListener('click', (e) => {
   const a = e.target.closest('a');

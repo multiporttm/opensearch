@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>Dashboard · OpenSearch</title>
+  <link rel="icon" href="/icon.svg?v=d7fea41a28" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css?v=93728f98d0">
+  <script type="module" src="/dashboard.js?v=8631f27c72"></script>
+</head>
+<body class="docs">
+  <header><a class="brand" href="/"><img src="/icon.svg?v=d7fea41a28" alt="" width="34" height="34"><span>Open<b>Search</b> Dashboard</span></a></header>
+  <main>
+    <h1>Clicks</h1>
+    <p>How often result links were clicked in the last 28 days (UTC). Addresses and days only: no search words, no visitors.</p>
+    <section class="card" id="signin">
+      <h2>Sign in with your OpenSearch key</h2>
+      <p class="row"><input id="key" type="password" placeholder="os_…" aria-label="API key" autocomplete="off"> <button type="button" id="open" class="primary">Open</button> <button type="button" id="make">Create a key</button></p>
+      <pre id="new-key" hidden></pre>
+    </section>
+    <p id="note" role="status"></p>
+    <section id="report" hidden>
+      <div id="tiles" class="stats"></div>
+      <section class="card"><h2>Clicks per day</h2><div id="chart"></div><p id="readout" class="readout" aria-live="polite"></p>
+        <details><summary>Show as a table</summary><div class="scroll" id="day-table"></div></details></section>
+      <h2>Most clicked links</h2><div class="scroll" id="links"></div>
+      <h2>Most clicked sites</h2><div class="scroll" id="sites"></div>
+    </section>
+  </main>
+</body>
+</html>

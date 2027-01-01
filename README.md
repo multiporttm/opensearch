@@ -28,6 +28,10 @@ Our own picks are in `lib/blocked.mjs`. `scripts/build-blocklist.mjs` (the Pages
 
 Verify with a DNS TXT record, a meta tag or a text file. Sites are crawled 10 pages at a time from a queue in D1, up to 500 pages, and again daily. Pages that only appear after running JavaScript are not seen.
 
+## Click dashboard
+
+`/dashboard` shows clicks per result address and day (no search words, no visitors). It is for the owner: sign in with an API key whose ID (shown on first try) is in the `ADMIN_KEY_HASH` variable.
+
 ## Deploy
 
 Live at https://opensearch.multiportllc.com. The Cloudflare Pages project `multiport-opensearch` is connected to this repository, so each push to `main` deploys.

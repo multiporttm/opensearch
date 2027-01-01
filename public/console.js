@@ -36,9 +36,18 @@ function siteCard(s) {
   const remove = button('Remove', (b) => { if (confirm(`Remove ${s.host}?`)) act({ action: 'remove', host: s.host }, b); });
   if (!s.verified) {
     const way = (title, help, code, open) => el('details', { open }, el('summary', { textContent: title }), el('p', { textContent: help }), el('pre', { textContent: code }));
+    // At DNS providers the Name is "@" for a main domain, or just the part before it for a subdomain.
+    const name = s.host.split('.').slice(0, -2).join('.') || '@';
+    const value = `opensearch-verification=${s.token}`;
+    const copy = (text) => button('Copy', (b) => navigator.clipboard.writeText(text).then(() => { b.textContent = 'Copied'; }));
+    const field = (label, text, help) => el('tr', {}, el('th', { textContent: label }), el('td', {}, el('code', { textContent: text }), help ? el('small', { textContent: help }) : ''), el('td', {}, copy(text)));
+    const dns = el('details', { open: true }, el('summary', { textContent: 'DNS record' }),
+      el('p', { textContent: 'Where your domain’s DNS is managed (for example Cloudflare → DNS → Add record), create one record:' }),
+      el('div', { className: 'scroll' }, el('table', {}, field('Type', 'TXT'), field('Name', name, name === '@' ? `@ means ${s.host} itself` : `the full name is ${s.host}`), field('Value', value, 'Called “Content” in Cloudflare'))),
+      el('p', { textContent: 'Leave TTL as it is. Save, wait a few minutes, then press Verify.' }));
     return el('section', { className: 'card' }, el('h2', { textContent: s.host }),
       el('p', { textContent: 'Prove it is yours. Pick any one way:' }),
-      way('DNS record', `Add a TXT record for ${s.host} with this value:`, `opensearch-verification=${s.token}`, true),
+      dns,
       way('Code snippet', 'Add this tag inside <head> on your home page:', `<meta name="opensearch-verification" content="${s.token}">`),
       way('Text file', `Serve a file at https://${s.host}/opensearch-verification.txt containing:`, s.token),
       el('p', { className: 'row' }, button('Verify and crawl', (b) => act({ action: 'verify', host: s.host }, b, (o) => `Verified. ${o.indexed} pages indexed.`), 'primary'), remove));
