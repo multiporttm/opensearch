@@ -242,3 +242,18 @@ test('a clicks-only site is verified but never crawled', async (t) => {
   const list = await (await consoleGet({ env: { DB: db }, request: new Request('https://x.example/api/console', { headers }) })).json();
   assert.deepEqual([list.sites[0].clicksOnly, list.sites[0].clicks.total, list.sites[0].indexed], [true, 1, 0]);
 });
+
+test('a DNS TXT record alone verifies a site', async (t) => {
+  const db = d1();
+  const key = `os_${'c'.repeat(48)}`;
+  await db.prepare('INSERT INTO api_keys (hash, created) VALUES (?, 0)').bind(await sha256(key)).run();
+  let record = '';
+  t.mock.method(globalThis, 'fetch', async (url) => (String(url).startsWith('https://cloudflare-dns.com/')
+    ? new Response(JSON.stringify({ Answer: [{ data: '"v=spf1 -all"' }, { data: record }] }), { headers: { 'Content-Type': 'application/dns-json' } })
+    : new Response('', { status: 404 })));
+  const call = async (body) => (await consolePost({ env: { DB: db }, request: new Request('https://x.example/api/console', { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: JSON.stringify(body) }) })).json();
+  const { token } = await call({ action: 'add', host: 'c.com' });
+  assert.match((await call({ action: 'verify', host: 'c.com', clicksOnly: true })).error, /not found/);
+  record = `"opensearch-verification=${token}"`;
+  assert.equal((await call({ action: 'verify', host: 'c.com', clicksOnly: true })).done, true);
+});

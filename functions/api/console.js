@@ -12,10 +12,11 @@ const tokenFor = async (owner, host) => (await sha256(`verify:${owner}:${host}`)
 
 /** The owner can prove it three ways: a DNS TXT record, a meta tag, or a text file. */
 async function proven(host, token) {
-  const dns = await getText(`https://cloudflare-dns.com/dns-query?name=${host}&type=TXT`, (url, init) => fetch(url, { ...init, headers: { Accept: 'application/dns-json' } }));
   try {
-    if ((JSON.parse(dns).Answer || []).some((a) => String(a.data).replace(/"/g, '').trim() === `opensearch-verification=${token}`)) return true;
-  } catch { /* no DNS answer */ }
+    // The DNS answer is JSON (application/dns-json), so it is fetched directly, not through the page reader.
+    const res = await fetch(`https://cloudflare-dns.com/dns-query?name=${host}&type=TXT`, { headers: { Accept: 'application/dns-json' }, signal: AbortSignal.timeout(8000) });
+    if ((await res.json()).Answer?.some((a) => String(a.data).replace(/"/g, '').trim() === `opensearch-verification=${token}`)) return true;
+  } catch { /* no DNS answer: try the website */ }
   if ((await getText(`https://${host}/opensearch-verification.txt`))?.trim() === token) return true;
   return metaContent((await getText(`https://${host}/`)) || '', 'opensearch-verification') === token;
 }
