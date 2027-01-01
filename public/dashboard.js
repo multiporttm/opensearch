@@ -40,7 +40,7 @@ function chart(days) {
 async function load(key) {
   const res = await fetch('/api/stats', { headers: { Authorization: `Bearer ${key}` } });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 403 && data.id) return note(`To make this key the dashboard owner, add a variable named ADMIN_KEY_HASH with this value in the Cloudflare project, then redeploy: ${data.id}`);
+  if (res.status === 403 && data.id) return note(`To make this key the dashboard owner, add a secret named ADMIN_KEY_HASH with this value in the Cloudflare project, then redeploy: ${data.id}`);
   if (!res.ok) return note(data.error || 'Something went wrong.');
   sessionStorage.setItem('os-key', key);
   $('signin').hidden = true;

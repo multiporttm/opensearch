@@ -30,7 +30,7 @@ Verify with a DNS TXT record, a meta tag or a text file. Sites are crawled 10 pa
 
 ## Click dashboard
 
-`/dashboard` shows clicks per result address and day (no search words, no visitors). It is for the owner: sign in with an API key whose ID (shown on first try) is in the `ADMIN_KEY_HASH` variable.
+`/dashboard` shows clicks per result address and day (no search words, no visitors). It is for the owner: sign in with an API key whose ID (shown on first try) is in the `ADMIN_KEY_HASH` secret.
 
 ## Deploy
 
