@@ -5,6 +5,7 @@ Private web search by Multiport. Results come from the SearXNG server at `search
 - **Tabs:** All, Images, Videos and News, with time range and safe search.
 - **Instant Answer**, first match wins: calculator and unit conversion, live weather, time, currency and definitions (PortAI's tools), Multiport knowledge from PortAI, then DuckDuckGo.
 - **Ask PortAI:** an AI answer on request, grounded in PortAI's knowledge and the top results. It runs on Cloudflare Workers AI.
+- **Cache:** results for a search are reused for 10 minutes, keyed by a hash of the search only.
 - **Private:** no analytics or cookies. The browser talks to OpenSearch for searches; thumbnails on Images and Videos load from their own sites.
 
 ## Deploy

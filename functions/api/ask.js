@@ -1,6 +1,7 @@
 // POST /api/ask {q}: an AI answer from PortAI's knowledge plus the top search results.
 import { search } from '../../lib/searxng.mjs';
 import { composeSystemPrompt } from '../../lib/ask-prompt.mjs';
+import { aboutMultiportOnly } from '../../lib/portai/portai-core.mjs';
 import { json, limited, query } from '../../lib/http.mjs';
 
 export async function onRequestPost(context) {
@@ -13,7 +14,8 @@ export async function onRequestPost(context) {
   const over = await limited(context, 'ask', { perMinute: 4, perDay: 20 });
   if (over) return over;
 
-  const found = await search(env, { q }).catch(() => ({ results: [] }));
+  // Questions about Multiport are answered from PortAI's knowledge: the web only knows multiport valves.
+  const found = aboutMultiportOnly([{ role: 'user', content: q }]) ? { results: [] } : await search(env, { q }).catch(() => ({ results: [] }));
   const sources = found.results.slice(0, 5);
   const model = env.AI_MODEL || '@cf/zai-org/glm-4.7-flash';
   try {

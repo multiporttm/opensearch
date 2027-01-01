@@ -2,6 +2,22 @@
 import { search, CATEGORIES, TIME_RANGES } from '../../lib/searxng.mjs';
 import { json, limited, query } from '../../lib/http.mjs';
 
+const TTL = 600; // seconds
+
+// Repeat searches are answered from Cloudflare's cache for 10 minutes. The cache key is a
+// hash of the search, with nothing about who asked.
+async function cached(context, options) {
+  const cache = globalThis.caches?.default;
+  if (!cache) return search(context.env, options);
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(options)));
+  const key = new Request(`https://cache.opensearch.invalid/${[...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')}`);
+  const hit = await cache.match(key);
+  if (hit) return hit.json();
+  const found = await search(context.env, options);
+  if (found.results.length) context.waitUntil(cache.put(key, new Response(JSON.stringify(found), { headers: { 'Cache-Control': `max-age=${TTL}` } })));
+  return found;
+}
+
 export async function onRequestGet(context) {
   const p = new URL(context.request.url).searchParams;
   const q = query(p.get('q'));
@@ -9,7 +25,7 @@ export async function onRequestGet(context) {
   const over = await limited(context, 'search', { perMinute: 30, perDay: 600 });
   if (over) return over;
   try {
-    return json(await search(context.env, {
+    return json(await cached(context, {
       q,
       category: CATEGORIES.includes(p.get('category')) ? p.get('category') : 'general',
       page: Math.min(Math.max(parseInt(p.get('page'), 10) || 1, 1), 20),

@@ -53,13 +53,14 @@ function render() {
   $('ask-btn').hidden = false;
   $('ask-btn').disabled = false;
   $('status').textContent = 'Searching…';
+  $('results').replaceChildren(...Array.from({ length: 5 }, () => el('div', { className: 'loading' })));
 
   if (category === 'general' && page === 1) {
     api(`/api/instant?${new URLSearchParams({ q })}`).then(({ answer }) => { if (id === run && answer) showInstant(answer); }).catch(() => {});
   }
   api(`/api/search?${new URLSearchParams({ q, category, page, time: p.get('t') || '', safe: p.get('safe') || '1' })}`)
     .then((data) => { if (id === run) showResults(data, category, page); })
-    .catch((e) => { if (id === run) $('status').textContent = e.message; });
+    .catch((e) => { if (id === run) { $('results').replaceChildren(); $('status').textContent = e.message; } });
 }
 
 function showInstant(a) {
@@ -75,6 +76,7 @@ function showInstant(a) {
 
 function showResults(data, category, page) {
   const box = $('results');
+  box.replaceChildren();
   for (const c of data.corrections) box.append(el('p', {}, 'Did you mean ', el('button', { className: 'chip', textContent: c, onclick: () => go({ q: c, p: '' }) })));
   for (const text of data.answers) box.append(el('p', { className: 'card', textContent: text }));
   if (data.infobox && category === 'general') {
