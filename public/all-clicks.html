@@ -8,17 +8,15 @@
   <title>Dashboard · OpenSearch</title>
   <link rel="icon" href="/icon.svg?v=d7fea41a28" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css?v=161bd39d16">
-  <script type="module" src="/dashboard.js?v=4a25ac750a"></script>
+  <script type="module" src="/dashboard.js?v=6911f43d42"></script>
 </head>
 <body class="docs">
   <header><a class="brand" href="/"><img src="/icon.svg?v=d7fea41a28" alt="" width="34" height="34"><span>Open<b>Search</b> Dashboard</span></a></header>
   <main>
     <h1>Clicks</h1>
     <p>How often result links were clicked in the last 28 days (UTC). Addresses and days only: no search words, no visitors.</p>
-    <section class="card" id="signin">
-      <h2>Sign in with your OpenSearch key</h2>
-      <p class="row"><input id="key" type="password" placeholder="os_…" aria-label="API key" autocomplete="off"> <button type="button" id="open" class="primary">Open</button> <button type="button" id="make">Create a key</button></p>
-      <pre id="new-key" hidden></pre>
+    <section class="card" id="signin" hidden>
+      <p><a class="button" href="/auth/login">Sign in with Multiport</a></p>
     </section>
     <p id="note" role="status"></p>
     <section id="report" hidden>

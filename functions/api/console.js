@@ -27,7 +27,7 @@ export async function onRequestGet(context) {
   const { env } = context;
   if (!env.DB) return apiError('The Console is not set up here.', 503);
   const who = await whoIs(context);
-  if (!who) return apiError('Sign in first.', 401);
+  if (!who) return apiError('Sign in with Multiport first.', 401);
   const { owner } = who;
   const wanted = new URL(context.request.url).searchParams.get('host');
   if (wanted) {
@@ -58,14 +58,14 @@ export async function onRequestPost(context) {
   const { env, request } = context;
   if (!env.DB) return apiError('The Console is not set up here.', 503);
   const who = await whoIs(context);
-  if (!who) return apiError('Sign in first.', 401);
+  if (!who) return apiError('Sign in with Multiport first.', 401);
   const { owner } = who;
   const { action, host: typed, url, clicksOnly, key } = await request.json().catch(() => ({}));
   const over = action === 'step' ? await limited(context, 'crawl', { perMinute: 40, perDay: 600 }) : await limited(context, 'console', { perMinute: 10, perDay: 100 });
   if (over) return over;
   if (action === 'claim') {
     // Move the sites held by an API key into this Multiport account. Holding the key proves they are yours.
-    if (!owner.startsWith('mp:') || !/^os_[0-9a-f]{48}$/.test(key || '')) return apiError('Sign in with Multiport, then paste an API key.', 400);
+    if (!/^os_[0-9a-f]{48}$/.test(key || '')) return apiError('Paste an OpenSearch API key.', 400);
     const from = await sha256(key);
     const { results } = await env.DB.prepare('SELECT host FROM sites WHERE owner = ? AND verified = 1').bind(from).all();
     if (results.length) await env.DB.batch(results.map((r) => env.DB.prepare('UPDATE OR REPLACE sites SET owner = ? WHERE owner = ? AND host = ?').bind(owner, from, r.host)));

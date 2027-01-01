@@ -18,7 +18,7 @@ Keys and code snippets are at `/developers`. `GET /api/v1/search?q=…` takes `A
 
 ## Own index and Console
 
-`/console` lets a site owner (signed in with an API key) prove a domain is theirs with a meta tag or text file, have OpenSearchBot read it, and see how often its pages are shown and clicked. It obeys `robots.txt` and `noindex`. Pages live in D1 (`schema.sql`). Multiport's own sites are refreshed with `POST /api/seed {"host": "…"}`, once an hour per host. Nothing re-reads sites on a schedule.
+`/console` lets a site owner prove a domain is theirs with a meta tag or text file, have OpenSearchBot read it, and see how often its pages are shown and clicked. It obeys `robots.txt` and `noindex`. Pages live in D1 (`schema.sql`). Multiport's own sites are refreshed with `POST /api/seed {"host": "…"}`, once an hour per host. Nothing re-reads sites on a schedule.
 
 ## Blocked sites
 
@@ -30,7 +30,7 @@ Verify with a DNS TXT record, a meta tag or a text file. Sites are crawled 10 pa
 
 ## Sign-in
 
-The Console (also at `/dashboard`) takes **Sign in with Multiport** (`oauth.multiportllc.com`, code checked on the server) or an API key.
+The Console (also at `/dashboard`) requires **Sign in with Multiport** (`oauth.multiportllc.com`, code checked on the server). API keys are only for the search API.
 
 ## Console reports
 
@@ -38,7 +38,7 @@ For each verified site: performance (clicks, times shown, click rate, position),
 
 ## All-sites clicks
 
-`/all-clicks` shows clicks per result address and day (no search words, no visitors). It is for the owner: sign in with an API key whose ID (shown on first try) is in the `ADMIN_KEY_HASH` secret.
+`/all-clicks` shows clicks per result address and day (no search words, no visitors), to the account that has verified `multiportllc.com`.
 
 ## Deploy
 

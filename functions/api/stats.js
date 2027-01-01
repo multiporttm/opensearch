@@ -1,15 +1,15 @@
-// GET: click figures, for the owner only. Sign in with an API key whose ID is in ADMIN_KEY_HASH.
+// GET: click figures for all sites, for OpenSearch's owner: the account that has verified multiportllc.com.
 import { json } from '../../lib/http.mjs';
-import { apiError, keyHash } from '../../lib/api.mjs';
+import { apiError } from '../../lib/api.mjs';
+import { whoIs } from '../../lib/account.mjs';
 import { clickReport } from '../../lib/clicks.mjs';
 
 export async function onRequestGet(context) {
   const { env } = context;
   if (!env.DB) return apiError('The dashboard is not set up here.', 503);
-  const id = await keyHash(context);
-  if (!id) return apiError('Unknown API key.', 401);
-  // The ID is a one-way hash of the key, so it is safe to show and to paste into settings.
-  const admins = String(env.ADMIN_KEY_HASH || '').split(',').map((s) => s.trim());
-  if (!admins.includes(id)) return json({ error: 'This key is not the dashboard owner.', id }, 403);
+  const who = await whoIs(context);
+  if (!who) return apiError('Sign in with Multiport first.', 401);
+  const owns = await env.DB.prepare("SELECT 1 FROM sites WHERE host = 'multiportllc.com' AND verified = 1 AND owner = ?").bind(who.owner).first();
+  if (!owns) return apiError('This page is for the owner of multiportllc.com.', 403);
   return json(await clickReport(env.DB));
 }

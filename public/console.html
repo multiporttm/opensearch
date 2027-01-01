@@ -8,7 +8,7 @@
   <title>Console · OpenSearch</title>
   <link rel="icon" href="/icon.svg?v=d7fea41a28" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css?v=161bd39d16">
-  <script type="module" src="/console.js?v=af8b9b1cd5"></script>
+  <script type="module" src="/console.js?v=de90f76517"></script>
 </head>
 <body class="docs">
   <header><a class="brand" href="/"><img src="/icon.svg?v=d7fea41a28" alt="" width="34" height="34"><span>Open<b>Search</b> Console</span></a></header>
@@ -16,13 +16,10 @@
     <h1>Your site on OpenSearch</h1>
     <p>Performance, visibility, indexing, errors, SEO tips and AI visibility for sites you can prove are yours. We never record what people searched.</p>
     <p class="card"><strong>Already on Google, Bing, Brave, DuckDuckGo or any other search engine?</strong> You don’t need to be crawled. Add your site, verify it (a DNS record works) and choose “clicks only” to get just the click dashboard.</p>
-    <section class="card" id="signin">
-      <h2>Sign in</h2>
-      <p><a class="button primary" href="/auth/login">Sign in or sign up with Multiport</a></p>
-      <details><summary>Use an OpenSearch API key instead</summary>
-        <p class="row"><input id="key" type="password" placeholder="os_…" aria-label="API key" autocomplete="off"> <button type="button" id="open" class="primary">Open Console</button> <button type="button" id="make">Create a key</button></p>
-        <pre id="new-key" hidden></pre>
-      </details>
+    <section class="card" id="signin" hidden>
+      <h2>Sign in to continue</h2>
+      <p>A Multiport account is needed to add sites, have them indexed and see their clicks.</p>
+      <p><a class="button" href="/auth/login">Sign in or sign up with Multiport</a></p>
     </section>
     <p id="note" role="status"></p>
     <section id="app" hidden>
@@ -30,7 +27,7 @@
       <form id="add" class="row"><input id="host" placeholder="example.com" aria-label="Your domain" required> <button type="submit" class="primary">Add site</button></form>
       <div id="sites"></div>
       <div id="panel"></div>
-      <details id="claim" hidden><summary>Move sites from an API key to this account</summary>
+      <details id="claim" hidden><summary>Verified a site with an API key before? Move it to this account</summary>
         <form id="claim-form" class="row"><input id="claim-key" type="password" placeholder="os_…" aria-label="API key to move sites from" autocomplete="off" required> <button type="submit">Move sites</button></form>
       </details>
     </section>

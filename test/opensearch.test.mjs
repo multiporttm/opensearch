@@ -38,6 +38,8 @@ import { performance as sitePerformance, tips, blocks } from '../lib/report.mjs'
 import { onRequestGet as loginGet } from '../functions/auth/login.js';
 import { onRequestGet as callbackGet } from '../functions/auth/callback.js';
 
+import { onRequestGet as statsGet } from '../functions/api/stats.js';
+
 const offline = async () => { throw new Error('offline'); };
 
 test('calculator', () => {
@@ -157,20 +159,19 @@ test('own index is searchable', async () => {
 
 test('Console indexes a site only after it is verified', async (t) => {
   const db = d1();
-  const key = `os_${'a'.repeat(48)}`;
-  await db.prepare('INSERT INTO api_keys (hash, created) VALUES (?, 0)').bind(await sha256(key)).run();
+  const auth = await signedIn(db);
   const pages = { '/': '<title>Mine</title>' };
   t.mock.method(globalThis, 'fetch', site(pages));
-  const call = async (body) => (await consolePost({ env: { DB: db }, request: new Request('https://x.example/api/console', { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: JSON.stringify(body) }) })).json();
+  const call = async (body) => (await consolePost({ env: { DB: db }, request: new Request('https://x.example/api/console', { method: 'POST', headers: auth, body: JSON.stringify(body) }) })).json();
   const { token } = await call({ action: 'add', host: 'a.com' });
   assert.match((await call({ action: 'index', host: 'a.com' })).error, /Verify/);
   assert.match((await call({ action: 'verify', host: 'a.com' })).error, /not found/);
   pages['/'] = `<meta name="opensearch-verification" content="${token}"><title>Mine</title>`;
   assert.equal((await call({ action: 'verify', host: 'a.com' })).indexed, 1);
-  const list = await (await consoleGet({ env: { DB: db }, request: new Request('https://x.example/api/console', { headers: { Authorization: `Bearer ${key}` } }) })).json();
+  const list = await (await consoleGet({ env: { DB: db }, request: new Request('https://x.example/api/console', { headers: auth }) })).json();
   assert.equal(list.sites[0].indexed, 1);
   for (const u of ['https://a.com/never-indexed', 'https://www.a.com/other', 'https://www.a.com/other', 'https://nota.com/x', 'https://a.com.evil.net/']) await addClick(db, u);
-  const after = await (await consoleGet({ env: { DB: db }, request: new Request('https://x.example/api/console', { headers: { Authorization: `Bearer ${key}` } }) })).json();
+  const after = await (await consoleGet({ env: { DB: db }, request: new Request('https://x.example/api/console', { headers: auth }) })).json();
   assert.equal(after.sites[0].clicks.total, 3);
   assert.deepEqual(after.sites[0].clicks.links.map((l) => l.url), ['https://www.a.com/other', 'https://a.com/never-indexed']);
 });
@@ -235,11 +236,10 @@ test('clicks are counted per address without search words', async () => {
 
 test('a clicks-only site is verified but never crawled', async (t) => {
   const db = d1();
-  const key = `os_${'b'.repeat(48)}`;
-  await db.prepare('INSERT INTO api_keys (hash, created) VALUES (?, 0)').bind(await sha256(key)).run();
+  const auth = await signedIn(db);
   const pages = { '/': '<title>Mine</title>' };
   t.mock.method(globalThis, 'fetch', site(pages));
-  const headers = { Authorization: `Bearer ${key}` };
+  const headers = auth;
   const call = async (body) => (await consolePost({ env: { DB: db }, request: new Request('https://x.example/api/console', { method: 'POST', headers, body: JSON.stringify(body) }) })).json();
   const { token } = await call({ action: 'add', host: 'b.com' });
   pages['/'] = `<meta name="opensearch-verification" content="${token}">`;
@@ -253,13 +253,12 @@ test('a clicks-only site is verified but never crawled', async (t) => {
 
 test('a DNS TXT record alone verifies a site', async (t) => {
   const db = d1();
-  const key = `os_${'c'.repeat(48)}`;
-  await db.prepare('INSERT INTO api_keys (hash, created) VALUES (?, 0)').bind(await sha256(key)).run();
+  const auth = await signedIn(db);
   let record = '';
   t.mock.method(globalThis, 'fetch', async (url) => (String(url).startsWith('https://cloudflare-dns.com/')
     ? new Response(JSON.stringify({ Answer: [{ data: '"v=spf1 -all"' }, { data: record }] }), { headers: { 'Content-Type': 'application/dns-json' } })
     : new Response('', { status: 404 })));
-  const call = async (body) => (await consolePost({ env: { DB: db }, request: new Request('https://x.example/api/console', { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: JSON.stringify(body) }) })).json();
+  const call = async (body) => (await consolePost({ env: { DB: db }, request: new Request('https://x.example/api/console', { method: 'POST', headers: auth, body: JSON.stringify(body) }) })).json();
   const { token } = await call({ action: 'add', host: 'c.com' });
   assert.match((await call({ action: 'verify', host: 'c.com', clicksOnly: true })).error, /not found/);
   record = `"opensearch-verification=${token}"`;
@@ -317,4 +316,23 @@ test('Sign in with Multiport: only this browser\'s own sign-in, then sites belon
   const moved = await (await call('POST', { Cookie: session, Origin: 'https://x.example' }, { action: 'claim', key })).json();
   assert.equal(moved.moved, 1);
   assert.deepEqual((await (await call('GET', { Cookie: session })).json()).sites.map((s) => s.host), ['a.com']);
+});
+
+async function signedIn(db, owner = 'mp:1') {
+  const token = 'f'.repeat(48);
+  await db.prepare('INSERT OR REPLACE INTO os_sessions (hash, owner, username, expires) VALUES (?, ?, ?, ?)').bind(await sha256(token), owner, 'mia', Date.now() + 60_000).run();
+  return { Cookie: `__Host-os_session=${token}`, Origin: 'https://x.example' };
+}
+
+test('an API key alone does not open the Console or click figures', async () => {
+  const db = d1();
+  const key = `os_${'e'.repeat(48)}`;
+  await db.prepare('INSERT INTO api_keys (hash, created) VALUES (?, 0)').bind(await sha256(key)).run();
+  const ask = (fn, headers) => fn({ env: { DB: db }, request: new Request('https://x.example/api/x', { headers }) });
+  assert.equal((await ask(consoleGet, { Authorization: `Bearer ${key}` })).status, 401);
+  assert.equal((await ask(statsGet, { Authorization: `Bearer ${key}` })).status, 401);
+  const session = await signedIn(db);
+  assert.equal((await ask(statsGet, session)).status, 403);
+  await db.prepare("INSERT INTO sites (host, owner, verified, indexed_at) VALUES ('multiportllc.com', 'mp:1', 1, 0)").run();
+  assert.equal((await ask(statsGet, session)).status, 200);
 });

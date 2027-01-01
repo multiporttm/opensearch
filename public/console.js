@@ -6,7 +6,6 @@ const el = (tag, props = {}, ...kids) => {
   node.append(...kids.filter((k) => k || k === 0));
   return node;
 };
-let key = sessionStorage.getItem('os-key') || ''; // empty when signed in with Multiport
 let sites = [];
 let current = sessionStorage.getItem('os-site') || '';
 let tab = 'Performance';
@@ -15,7 +14,7 @@ const TABS = ['Performance', 'Visibility', 'Indexing', 'Errors', 'SEO tips', 'AI
 const note = (text) => { $('note').textContent = text; };
 
 async function api(method, body, query = '') {
-  const res = await fetch(`/api/console${query}`, { method, headers: { ...(key && { Authorization: `Bearer ${key}` }), 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+  const res = await fetch(`/api/console${query}`, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'Something went wrong.');
   return data;
@@ -147,31 +146,18 @@ async function select(host) {
 async function load() {
   const data = await api('GET');
   sites = data.sites;
-  if (key) sessionStorage.setItem('os-key', key);
   $('signin').hidden = true;
   $('app').hidden = false;
-  $('who').replaceChildren(el('span', { textContent: data.user ? `Signed in as ${data.user}` : 'Signed in with an API key' }),
+  $('who').replaceChildren(el('span', { textContent: `Signed in as ${data.user}` }),
     button('Sign out', async () => {
-      sessionStorage.removeItem('os-key');
-      if (!key) await fetch('/auth/logout', { method: 'POST' });
+      await fetch('/auth/logout', { method: 'POST' });
       location.href = '/console';
     }));
-  $('claim').hidden = !data.user;
   report = null;
   if (!sites.some((s) => s.host === current)) current = sites[0]?.host || '';
   if (current) await select(current); else { draw(); note('Add your first site.'); }
 }
 
-$('open').addEventListener('click', () => { key = $('key').value.trim(); load().catch((e) => note(e.message)); });
-$('make').addEventListener('click', async () => {
-  const res = await fetch('/api/v1/keys', { method: 'POST' });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) return note(data.error || 'Could not create a key.');
-  $('key').value = data.key;
-  $('new-key').textContent = data.key;
-  $('new-key').hidden = false;
-  note('Save this key: it is your Console sign-in and is shown only now. Then press Open Console.');
-});
 $('add').addEventListener('submit', (e) => {
   e.preventDefault();
   current = $('host').value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
@@ -184,9 +170,8 @@ $('claim-form').addEventListener('submit', (e) => {
   $('claim-key').value = '';
 });
 const failed = new URLSearchParams(location.search).has('signin');
-// Try the saved key, or the Multiport sign-in cookie.
 load().catch((e) => {
-  sessionStorage.removeItem('os-key');
-  key = '';
+  $('signin').hidden = false;
   if (failed) note('Multiport sign-in did not work. Please try again.');
+  else if (!/^Sign in/.test(e.message)) note(e.message);
 });
