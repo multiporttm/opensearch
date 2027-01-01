@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>Console · OpenSearch</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/console.js"></script>
+</head>
+<body class="docs">
+  <header><a class="brand" href="/"><img src="/icon.svg" alt="" width="34" height="34"><span>Open<b>Search</b> Console</span></a></header>
+  <main>
+    <h1>Get your site into OpenSearch</h1>
+    <p>Prove a site is yours, have it indexed, and see how often its pages are shown and clicked. We count per page, never what people searched.</p>
+    <section class="card" id="signin">
+      <h2>Sign in with an OpenSearch key</h2>
+      <p class="row"><input id="key" type="password" placeholder="os_…" aria-label="API key" autocomplete="off"> <button type="button" id="open" class="primary">Open Console</button> <button type="button" id="make">Create a key</button></p>
+      <pre id="new-key" hidden></pre>
+    </section>
+    <p id="note" role="status"></p>
+    <section id="app" hidden>
+      <form id="add" class="row"><input id="host" placeholder="example.com" aria-label="Your domain" required> <button type="submit" class="primary">Add site</button></form>
+      <div id="sites"></div>
+    </section>
+  </main>
+</body>
+</html>

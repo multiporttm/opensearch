@@ -1,0 +1,67 @@
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids.filter(Boolean));
+  return node;
+};
+let key = sessionStorage.getItem('os-key') || '';
+const note = (text) => { $('note').textContent = text; };
+
+async function api(method, body) {
+  const res = await fetch('/api/console', { method, headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+  return data;
+}
+
+async function act(body, button, done) {
+  if (button) button.disabled = true;
+  note('Working… reading a site can take a minute.');
+  try { const out = await api('POST', body); await load(); note(done?.(out) || 'Done.'); }
+  catch (e) { note(e.message); if (button) button.disabled = false; }
+}
+
+const button = (textContent, onclick, className = '') => el('button', { type: 'button', textContent, className, onclick: (e) => onclick(e.target) });
+
+function siteCard(s) {
+  const remove = button('Remove', (b) => { if (confirm(`Remove ${s.host}?`)) act({ action: 'remove', host: s.host }, b); });
+  if (!s.verified) {
+    return el('section', { className: 'card' }, el('h2', { textContent: s.host }),
+      el('p', { textContent: 'Prove it is yours. Add this tag inside <head> on your home page:' }),
+      el('pre', { textContent: `<meta name="opensearch-verification" content="${s.token}">` }),
+      el('p', { textContent: `Or serve a file at https://${s.host}/opensearch-verification.txt containing:` }),
+      el('pre', { textContent: s.token }),
+      el('p', { className: 'row' }, button('Verify and index', (b) => act({ action: 'verify', host: s.host }, b, (o) => `Verified. ${o.indexed} pages indexed.`), 'primary'), remove));
+  }
+  const total = (k) => s.pages.reduce((n, p) => n + p[k], 0);
+  const url = el('input', { type: 'url', placeholder: `https://${s.host}/new-page`, ariaLabel: 'Page to index' });
+  const stat = (label, value) => el('div', {}, el('strong', { textContent: value.toLocaleString() }), el('small', { textContent: label }));
+  return el('section', { className: 'card' }, el('h2', { textContent: s.host }),
+    el('div', { className: 'stats' }, stat('Pages indexed', s.pages.length), stat('Shown, last 28 days', total('impressions')), stat('Clicks, last 28 days', total('clicks'))),
+    el('p', { className: 'row' }, button('Read the site again', (b) => act({ action: 'index', host: s.host }, b, (o) => `${o.indexed} pages indexed.`), 'primary'), remove),
+    el('p', { className: 'row' }, url, button('Index this page', (b) => act({ action: 'url', host: s.host, url: url.value }, b))),
+    el('div', { className: 'scroll' }, el('table', {}, el('tr', {}, ...['Page', 'Shown', 'Clicks'].map((t) => el('th', { textContent: t }))),
+      ...s.pages.map((p) => el('tr', {}, el('td', {}, el('span', { textContent: p.title }), el('small', { textContent: p.url })), el('td', { textContent: p.impressions }), el('td', { textContent: p.clicks }))))));
+}
+
+async function load() {
+  const { sites } = await api('GET');
+  sessionStorage.setItem('os-key', key);
+  $('signin').hidden = true;
+  $('app').hidden = false;
+  $('sites').replaceChildren(...sites.map(siteCard));
+  if (!sites.length) note('Add your first site.');
+}
+
+$('open').addEventListener('click', () => { key = $('key').value.trim(); load().catch((e) => note(e.message)); });
+$('make').addEventListener('click', async () => {
+  const res = await fetch('/api/v1/keys', { method: 'POST' });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) return note(data.error || 'Could not create a key.');
+  $('key').value = data.key;
+  $('new-key').textContent = data.key;
+  $('new-key').hidden = false;
+  note('Save this key: it is your Console sign-in and is shown only now. Then press Open Console.');
+});
+$('add').addEventListener('submit', (e) => { e.preventDefault(); act({ action: 'add', host: $('host').value }, null, () => 'Added. Now verify it.'); $('host').value = ''; });
+if (key) load().catch(() => sessionStorage.removeItem('os-key'));

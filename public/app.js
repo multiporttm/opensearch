@@ -47,6 +47,7 @@ function render() {
     a.toggleAttribute('aria-current', a.dataset.c === category);
   }
   $('results').replaceChildren();
+  $('side').replaceChildren();
   $('pager').hidden = true;
   $('answer').hidden = true;
   $('answer').className = 'card';
@@ -115,7 +116,7 @@ function showResults(data, category, page) {
   for (const c of data.corrections) box.append(el('p', {}, 'Did you mean ', el('button', { className: 'chip', textContent: c, onclick: () => go({ q: c, p: '' }) })));
   for (const text of data.answers) box.append(el('p', { className: 'card', textContent: text }));
   if (data.infobox && category === 'general') {
-    box.append(el('section', { className: 'card' }, el('h2', { textContent: data.infobox.title }), el('p', { textContent: data.infobox.content }), data.infobox.url ? link(data.infobox.url, { textContent: 'Read more' }) : null));
+    $('side').replaceChildren(el('section', { className: 'card' }, el('h2', { textContent: data.infobox.title }), el('p', { textContent: data.infobox.content }), data.infobox.url ? link(data.infobox.url, { textContent: 'Read more' }) : null));
   }
   for (const r of data.results) {
     const thumb = r.thumbnail && category !== 'general' ? el('img', { src: r.thumbnail, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' }) : null;
@@ -123,10 +124,12 @@ function showResults(data, category, page) {
       box.append(link(r.url, { className: 'shot', title: r.title }, thumb, el('span', { textContent: r.title })));
       continue;
     }
+    // Pages from our own index count clicks (the page's address only).
+    const count = r.indexed ? () => navigator.sendBeacon('/api/click', new Blob([JSON.stringify({ url: r.url })], { type: 'application/json' })) : null;
     box.append(el('article', {}, thumb,
       el('div', {},
         el('cite', { textContent: r.url }),
-        el('h3', {}, link(r.url, { textContent: r.title })),
+        el('h3', {}, link(r.url, { textContent: r.title, onclick: count })),
         el('p', { textContent: [r.date, r.content].filter(Boolean).join(' · ') }),
         el('small', { textContent: r.engines.join(', ') }))));
   }
@@ -142,6 +145,10 @@ function showResults(data, category, page) {
 
 $('ask-btn').addEventListener('click', () => askPortAI(params().get('q'), run));
 
+$('chat').addEventListener('click', () => {
+  const q = $('q').value.trim();
+  location.href = `https://portai.multiportllc.com/${q ? `#${new URLSearchParams({ q })}` : ''}`;
+});
 $('form').addEventListener('submit', (e) => { e.preventDefault(); go({ q: $('q').value.trim(), p: '' }); });
 $('tabs').addEventListener('click', (e) => {
   const a = e.target.closest('a');

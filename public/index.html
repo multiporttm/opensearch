@@ -14,26 +14,34 @@
 </head>
 <body class="home">
   <nav class="top" aria-label="Multiport">
+    <a href="/console">Console</a>
     <a href="/developers">API</a>
-    <a href="https://portai.multiportllc.com">PortAI</a>
-    <a href="https://multiportllc.com">Multiport</a>
-    <a href="https://multiportllc.com/privacy.html">Privacy</a>
+    <details class="apps">
+      <summary aria-label="Multiport apps"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01"/></svg></summary>
+      <div>
+        <a href="https://portai.multiportllc.com">PortAI</a>
+        <a href="https://games.multiportllc.com">Games</a>
+        <a href="https://ai.lunchbox.multiportllc.com">LunchBox</a>
+        <a href="https://fontfiles.multiportllc.com">Fonts</a>
+        <a href="https://counterapp.multiportllc.com">Counter</a>
+        <a href="https://support.multiportllc.com">Support</a>
+      </div>
+    </details>
   </nav>
   <header>
     <a class="brand" href="/"><img src="/icon.svg" alt="" width="34" height="34"><span>Open<b>Search</b></span></a>
-    <p class="tagline">Search the web privately.</p>
     <form id="form" role="search" action="/">
-      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>
-      <input id="q" name="q" type="search" placeholder="Search anything" aria-label="Search" autocomplete="off" maxlength="300" autofocus>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>
+      <input id="q" name="q" type="search" placeholder="Search the web" aria-label="Search" autocomplete="off" maxlength="300" autofocus>
       <button type="submit" aria-label="Search"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </form>
+    <div class="buttons"><button type="submit" form="form">OpenSearch</button><button type="button" id="chat">Ask PortAI</button></div>
     <p class="examples"><span>Try</span> <a href="/?q=weather+in+Boston">weather in Boston</a> <a href="/?q=10+km+to+miles">10 km to miles</a> <a href="/?q=who+made+Multiport">who made Multiport</a></p>
     <nav id="tabs" hidden aria-label="Result type">
       <a data-c="general">All</a><a data-c="images">Images</a><a data-c="videos">Videos</a><a data-c="news">News</a>
       <select id="time" aria-label="Time range"><option value="">Any time</option><option value="day">Past day</option><option value="month">Past month</option><option value="year">Past year</option></select>
       <select id="safe" aria-label="Safe search"><option value="1">Safe: moderate</option><option value="2">Safe: strict</option><option value="0">Safe: off</option></select>
     </nav>
-    <ul class="points"><li>No ads</li><li>No tracking</li><li>No account</li></ul>
   </header>
   <main id="main" hidden>
     <p id="status" role="status"></p>
@@ -45,8 +53,16 @@
       </div>
     </section>
     <div id="results"></div>
+    <aside id="side"></aside>
     <nav id="pager" hidden><button type="button" id="prev">Previous</button><span id="page"></span><button type="button" id="next">Next</button></nav>
   </main>
-  <footer>Results come from Multiport's SearXNG server. Image and video thumbnails load from their own sites. “Ask PortAI” can make mistakes.</footer>
+  <footer>
+    <p class="band">Private search by Multiport · No ads · No profile of you</p>
+    <div class="links">
+      <nav><a href="https://multiportllc.com">Multiport</a><a href="/console">Console</a><a href="/developers">API</a></nav>
+      <nav><a href="https://multiportllc.com/privacy.html">Privacy</a><a href="https://multiportllc.com/terms">Terms</a><a href="https://support.multiportllc.com">Help</a></nav>
+    </div>
+    <p class="fine">Web results come from Multiport's SearXNG server. Thumbnails load from their own sites. Views and clicks of pages in our own index are counted, without your search or identity. PortAI can make mistakes.</p>
+  </footer>
 </body>
 </html>

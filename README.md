@@ -16,6 +16,10 @@ Keys and code snippets are at `/developers`. `GET /api/v1/search?q=…` takes `A
 
 `lib/site-index.mjs` lists Multiport's own pages, which come first for searches about them. Add new sites there.
 
+## Own index and Console
+
+`/console` lets a site owner (signed in with an API key) prove a domain is theirs with a meta tag or text file, have OpenSearchBot read it, and see how often its pages are shown and clicked. It obeys `robots.txt` and `noindex`. Pages live in D1 (`schema.sql`). Multiport's own sites are refreshed with `POST /api/seed {"host": "…"}`, once an hour per host. Nothing re-reads sites on a schedule.
+
 ## Deploy
 
 Live at https://opensearch.multiportllc.com. The Cloudflare Pages project `multiport-opensearch` is connected to this repository, so each push to `main` deploys.

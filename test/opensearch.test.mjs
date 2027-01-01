@@ -12,6 +12,13 @@ import { multiportResults } from '../lib/site-index.mjs';
 import { onRequestGet as apiSearch } from '../functions/api/v1/search.js';
 import { onRequestPost as makeKey, onRequestDelete as revokeKey } from '../functions/api/v1/keys.js';
 
+import fs from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { crawl, publicHost, disallowed } from '../lib/crawl.mjs';
+import { saveSite, searchIndex, countShown, countClick } from '../lib/index-store.mjs';
+import { onRequestPost as consolePost, onRequestGet as consoleGet } from '../functions/api/console.js';
+import { sha256 } from '../lib/cache.mjs';
+
 const offline = async () => { throw new Error('offline'); };
 
 test('calculator', () => {
@@ -92,4 +99,59 @@ test('API keys work until revoked', async (t) => {
   assert.equal((await (await apiSearch(req('/api/v1/search?q=hi', 'GET', key))).json()).results[0].title, 'A');
   await revokeKey(req('/api/v1/keys', 'DELETE', key));
   assert.equal((await apiSearch(req('/api/v1/search?q=hi', 'GET', key))).status, 401);
+});
+
+function d1() {
+  const db = new DatabaseSync(':memory:');
+  db.exec(fs.readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
+  const stmt = (sql, args = []) => ({
+    bind: (...a) => stmt(sql, a),
+    first: async () => db.prepare(sql).get(...args) ?? null,
+    all: async () => ({ results: db.prepare(sql).all(...args) }),
+    run: async () => (/returning/i.test(sql) ? { results: db.prepare(sql).all(...args) } : (db.prepare(sql).run(...args), { results: [] })),
+  });
+  return { prepare: (sql) => stmt(sql), batch: async (list) => Promise.all(list.map((s) => s.run())) };
+}
+const site = (pages) => async (url) => {
+  const body = pages[new URL(url).pathname];
+  return body === undefined ? new Response('', { status: 404 }) : new Response(body, { headers: { 'Content-Type': 'text/html' } });
+};
+
+test('crawler stays public, obeys robots and noindex', async () => {
+  for (const bad of ['localhost', '127.0.0.1', 'http://[::1]/', 'router.local', 'a.com:8080']) assert.equal(publicHost(bad), '', bad);
+  assert.deepEqual(disallowed('User-agent: *\nDisallow: /private'), ['/private']);
+  const pages = await crawl('a.com', { fetchImpl: site({
+    '/robots.txt': 'User-agent: *\nDisallow: /private',
+    '/': '<title>Home</title><body><a href="/two">2</a><a href="/private">p</a><a href="/hidden">h</a><a href="https://other.com/">o</a>',
+    '/two': '<title>Two</title>Purple bananas', '/private': '<title>No</title>', '/hidden': '<meta name="robots" content="noindex"><title>No</title>',
+  }) });
+  assert.deepEqual(pages.map((p) => p.title), ['Home', 'Two']);
+});
+
+test('own index is searchable and counts views and clicks', async () => {
+  const db = d1();
+  await saveSite(db, 'a.com', [{ url: 'https://a.com/two', title: 'Two', description: '', text: 'Purple bananas' }]);
+  assert.equal((await searchIndex(db, 'purple "bananas" OR'.replace(' OR', '')))[0].url, 'https://a.com/two');
+  assert.deepEqual(await searchIndex(db, 'purple apples'), []);
+  await countClick(db, 'https://a.com/two'); // never shown: not counted
+  await countShown(db, ['https://a.com/two']);
+  await countClick(db, 'https://a.com/two');
+  await countClick(db, 'https://a.com/two'); // more clicks than views: not counted
+  assert.deepEqual({ ...(await db.prepare('SELECT impressions, clicks FROM stats').first()) }, { impressions: 1, clicks: 1 });
+});
+
+test('Console indexes a site only after it is verified', async (t) => {
+  const db = d1();
+  const key = `os_${'a'.repeat(48)}`;
+  await db.prepare('INSERT INTO api_keys (hash, created) VALUES (?, 0)').bind(await sha256(key)).run();
+  const pages = { '/': '<title>Mine</title>' };
+  t.mock.method(globalThis, 'fetch', site(pages));
+  const call = async (body) => (await consolePost({ env: { DB: db }, request: new Request('https://x.example/api/console', { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: JSON.stringify(body) }) })).json();
+  const { token } = await call({ action: 'add', host: 'a.com' });
+  assert.match((await call({ action: 'index', host: 'a.com' })).error, /Verify/);
+  assert.match((await call({ action: 'verify', host: 'a.com' })).error, /not found/);
+  pages['/'] = `<meta name="opensearch-verification" content="${token}"><title>Mine</title>`;
+  assert.equal((await call({ action: 'verify', host: 'a.com' })).indexed, 1);
+  const list = await (await consoleGet({ env: { DB: db }, request: new Request('https://x.example/api/console', { headers: { Authorization: `Bearer ${key}` } }) })).json();
+  assert.equal(list.sites[0].pages[0].title, 'Mine');
 });
