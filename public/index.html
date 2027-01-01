@@ -37,10 +37,13 @@
   </header>
   <main id="main" hidden>
     <p id="status" role="status"></p>
-    <aside>
-      <section id="instant" class="card" hidden></section>
-      <section id="ask" class="card" hidden><button type="button" id="ask-btn">Ask PortAI</button><div id="ask-out" aria-live="polite"></div></section>
-    </aside>
+    <section id="answer" class="card" aria-live="polite" hidden>
+      <div id="answer-body"></div>
+      <div class="answer-actions">
+        <button type="button" id="ask-btn">Ask PortAI</button>
+        <a id="continue" rel="noreferrer">Continue in PortAI →</a>
+      </div>
+    </section>
     <div id="results"></div>
     <nav id="pager" hidden><button type="button" id="prev">Previous</button><span id="page"></span><button type="button" id="next">Next</button></nav>
   </main>

@@ -4,8 +4,8 @@ Private web search by Multiport. Results come from the SearXNG server at `search
 
 - **Tabs:** All, Images, Videos and News, with time range and safe search.
 - **Instant Answer**, first match wins: calculator and unit conversion, live weather, time, currency and definitions (PortAI's tools), Multiport knowledge from PortAI, then DuckDuckGo.
-- **Ask PortAI:** an AI answer on request, grounded in PortAI's knowledge and the top results. It runs on Cloudflare Workers AI.
-- **Cache:** results for a search are reused for 10 minutes, keyed by a hash of the search only.
+- **PortAI answers:** for questions, an AI answer pops up by itself, grounded in PortAI's knowledge and the top results (Workers AI). **Continue in PortAI** opens a chat with the question already sent.
+- **Fast:** SearXNG gets 1.3 s per search (`SEARXNG_TIMEOUT` changes it), and repeat searches come from a cache for up to an hour.
 - **Private:** no analytics or cookies. The browser talks to OpenSearch for searches; thumbnails on Images and Videos load from their own sites.
 
 ## API
@@ -36,7 +36,7 @@ npm run sync -- ../PortAI
 
 ## Limits
 
-Website, per visitor: 30 searches a minute and 600 a day; 4 AI answers a minute and 20 a day.
+Website, per visitor: 30 searches a minute and 600 a day; 6 AI answers a minute and 40 a day, 150 a day for everyone together.
 AI answers share the account's free Workers AI allowance with PortAI.
 
 Licensed under MPL-2.0.

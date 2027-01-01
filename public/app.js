@@ -7,6 +7,8 @@ const el = (tag, props = {}, ...kids) => {
 // All remote text goes in as text nodes, and only http(s) links are made.
 const link = (url, props, ...kids) => el('a', { ...props, ...(/^https?:\/\//i.test(url) ? { href: url, rel: 'noreferrer noopener' } : {}) }, ...kids);
 
+const wantsAnswer = (q) => /\?$|^(who|what|when|where|why|how|which|can|does|do|is|are|should|explain|define)\b|\b(multiport|portai|vs|versus|difference between)\b/i.test(q);
+
 const params = () => new URLSearchParams(location.search);
 let run = 0;
 
@@ -46,32 +48,65 @@ function render() {
   }
   $('results').replaceChildren();
   $('pager').hidden = true;
-  $('instant').hidden = true;
-  $('instant').replaceChildren();
-  $('ask').hidden = category !== 'general';
-  $('ask-out').replaceChildren();
+  $('answer').hidden = true;
+  $('answer').className = 'card';
+  $('answer-body').replaceChildren();
   $('ask-btn').hidden = false;
   $('ask-btn').disabled = false;
+  $('continue').href = `https://portai.multiportllc.com/#${new URLSearchParams({ q })}`;
   $('status').textContent = 'Searching…';
   $('results').replaceChildren(...Array.from({ length: 5 }, () => el('div', { className: 'loading' })));
 
-  if (category === 'general' && page === 1) {
-    api(`/api/instant?${new URLSearchParams({ q })}`).then(({ answer }) => { if (id === run && answer) showInstant(answer); }).catch(() => {});
-  }
+  const answering = category === 'general' && page === 1;
+  // Calculator, live data and knowledge show first; PortAI's answer follows the results.
+  const instant = answering
+    ? api(`/api/instant?${new URLSearchParams({ q })}`).then(({ answer }) => { if (id === run && answer) showInstant(answer); return answer; }).catch(() => null)
+    : Promise.resolve(null);
   api(`/api/search?${new URLSearchParams({ q, category, page, time: p.get('t') || '', safe: p.get('safe') || '1' })}`)
-    .then((data) => { if (id === run) showResults(data, category, page); })
+    .then(async (data) => {
+      if (id !== run) return;
+      showResults(data, category, page);
+      if (!answering) return;
+      const known = await instant;
+      if (id !== run) return;
+      $('answer').hidden = false;
+      // Pop up by itself for questions; calculator and live data already are the answer.
+      if (!['math', 'tool'].includes(known?.type) && wantsAnswer(q)) askPortAI(q, id);
+    })
     .catch((e) => { if (id === run) { $('results').replaceChildren(); $('status').textContent = e.message; } });
 }
 
 function showInstant(a) {
-  $('instant').className = `card ${a.type}`;
-  $('instant').replaceChildren(
-    el('small', { textContent: a.source }),
+  $('answer').className = `card ${a.type}`;
+  $('answer-body').replaceChildren(
+    el('small', { textContent: `Instant Answer · ${a.source}` }),
     el('h2', { textContent: a.title }),
     el('p', { textContent: a.type === 'knowledge' ? a.text.replace(/\*\*|`|^#+ /gm, '') : a.text }),
-    a.url ? link(a.url, { textContent: 'Read more' }) : null,
+    a.url ? link(a.url, { textContent: 'Read more' }) : '',
   );
-  $('instant').hidden = false;
+  $('ask-btn').hidden = ['math', 'tool'].includes(a.type);
+  $('answer').hidden = false;
+}
+
+async function askPortAI(q, id) {
+  const before = [...$('answer-body').childNodes];
+  $('ask-btn').hidden = true;
+  $('answer-body').replaceChildren(el('small', { textContent: 'Instant Answer · PortAI is thinking…' }), el('div', { className: 'loading' }));
+  try {
+    const a = await api('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q }) });
+    if (id !== run) return;
+    $('answer').className = 'card';
+    $('answer-body').replaceChildren(
+      el('small', { textContent: 'Instant Answer · PortAI' }),
+      el('p', { textContent: a.text }),
+      a.sources.length ? el('p', { className: 'sources' }, ...a.sources.slice(0, 3).map((s) => link(s.url, { textContent: s.title }))) : '',
+    );
+  } catch (e) {
+    if (id !== run) return;
+    // Keep what was there; say why PortAI didn't answer.
+    $('answer-body').replaceChildren(...before, el('p', { textContent: e.message }));
+    $('ask-btn').hidden = false;
+  }
 }
 
 function showResults(data, category, page) {
@@ -105,21 +140,7 @@ function showResults(data, category, page) {
   $('next').disabled = !data.results.length;
 }
 
-$('ask-btn').addEventListener('click', async () => {
-  const id = run;
-  $('ask-btn').disabled = true;
-  $('ask-out').replaceChildren(el('p', { textContent: 'PortAI is thinking…' }));
-  try {
-    const a = await api('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: params().get('q') }) });
-    if (id !== run) return;
-    $('ask-btn').hidden = true;
-    $('ask-out').replaceChildren(el('small', { textContent: 'PortAI' }), el('p', { textContent: a.text }), el('ul', {}, ...a.sources.map((s) => el('li', {}, link(s.url, { textContent: s.title })))));
-  } catch (e) {
-    if (id !== run) return;
-    $('ask-btn').disabled = false;
-    $('ask-out').replaceChildren(el('p', { textContent: e.message }));
-  }
-});
+$('ask-btn').addEventListener('click', () => askPortAI(params().get('q'), run));
 
 $('form').addEventListener('submit', (e) => { e.preventDefault(); go({ q: $('q').value.trim(), p: '' }); });
 $('tabs').addEventListener('click', (e) => {

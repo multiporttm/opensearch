@@ -1,6 +1,7 @@
 // POST /api/ask {q}: an AI answer from PortAI's knowledge plus the top search results.
-import { search } from '../../lib/searxng.mjs';
+import { runSearch, sha256 } from '../../lib/cache.mjs';
 import { composeSystemPrompt } from '../../lib/ask-prompt.mjs';
+import { rateLimit, rateLimitResponse } from '../../lib/portai/portai-ratelimit.mjs';
 import { aboutMultiportOnly } from '../../lib/portai/portai-core.mjs';
 import { json, limited, query } from '../../lib/http.mjs';
 
@@ -11,13 +12,21 @@ export async function onRequestPost(context) {
   const q = query((await request.json().catch(() => ({}))).q);
   if (!q) return json({ error: 'Nothing to answer.' }, 400);
   if (!env.AI) return json({ error: 'AI answers are not set up here.' }, 503);
-  const over = await limited(context, 'ask', { perMinute: 4, perDay: 20 });
+  const model = env.AI_MODEL || '@cf/zai-org/glm-4.7-flash';
+  // The same question gets the same answer for an hour, without spending AI allowance again.
+  const cache = globalThis.caches?.default;
+  const key = new Request(`https://answers.opensearch.invalid/${await sha256(q.toLowerCase())}`);
+  const hit = await cache?.match(key);
+  if (hit) return json(await hit.json());
+  const over = await limited(context, 'ask', { perMinute: 6, perDay: 40 });
   if (over) return over;
+  // Everyone together: this allowance is shared with PortAI.
+  const all = await rateLimit(env, 'os-ask-all', 'all', { perDay: 150 });
+  if (!all.ok) return rateLimitResponse(all);
 
   // Questions about Multiport are answered from PortAI's knowledge: the web only knows multiport valves.
-  const found = aboutMultiportOnly([{ role: 'user', content: q }]) ? { results: [] } : await search(env, { q }).catch(() => ({ results: [] }));
+  const found = aboutMultiportOnly([{ role: 'user', content: q }]) ? { results: [] } : await runSearch(context, new URLSearchParams(), q).catch(() => ({ results: [] }));
   const sources = found.results.slice(0, 5);
-  const model = env.AI_MODEL || '@cf/zai-org/glm-4.7-flash';
   try {
     const out = await env.AI.run(model, {
       messages: [{ role: 'system', content: composeSystemPrompt(q, sources) }, { role: 'user', content: q }],
@@ -26,7 +35,9 @@ export async function onRequestPost(context) {
     });
     const text = (out?.response ?? out?.choices?.[0]?.message?.content ?? '').trim();
     if (!text) throw new Error('empty');
-    return json({ text, sources: sources.map(({ title, url }) => ({ title, url })) });
+    const answer = { text, sources: sources.map(({ title, url }) => ({ title, url })) };
+    if (cache) context.waitUntil(cache.put(key, new Response(JSON.stringify(answer), { headers: { 'Cache-Control': 'max-age=3600' } })));
+    return json(answer);
   } catch {
     return json({ error: 'PortAI could not answer just now.' }, 502);
   }
