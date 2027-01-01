@@ -19,6 +19,8 @@ import { saveSite, searchIndex, countShown, countClick } from '../lib/index-stor
 import { onRequestPost as consolePost, onRequestGet as consoleGet } from '../functions/api/console.js';
 import { sha256 } from '../lib/cache.mjs';
 
+import { stamp, pages } from '../scripts/stamp.mjs';
+
 const offline = async () => { throw new Error('offline'); };
 
 test('calculator', () => {
@@ -154,4 +156,8 @@ test('Console indexes a site only after it is verified', async (t) => {
   assert.equal((await call({ action: 'verify', host: 'a.com' })).indexed, 1);
   const list = await (await consoleGet({ env: { DB: db }, request: new Request('https://x.example/api/console', { headers: { Authorization: `Bearer ${key}` } }) })).json();
   assert.equal(list.sites[0].pages[0].title, 'Mine');
+});
+
+test('pages ask for the current CSS, scripts and logo (npm run stamp)', () => {
+  for (const page of pages) assert.equal(fs.readFileSync(page, 'utf8'), stamp(fs.readFileSync(page, 'utf8')), String(page));
 });

@@ -8,6 +8,7 @@
     "dev": "npx wrangler pages dev",
     "deploy": "npx wrangler pages deploy",
     "test": "node --test",
+    "stamp": "node scripts/stamp.mjs",
     "sync": "sh scripts/sync-portai.sh"
   }
 }
