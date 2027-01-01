@@ -25,6 +25,9 @@ import { isBlocked } from '../lib/blocked.mjs';
 
 import { pack, listed, urlKey } from '../lib/blockhash.mjs';
 
+import { officialResults } from '../lib/official.mjs';
+import { isClickFix } from '../lib/crawl.mjs';
+
 const offline = async () => { throw new Error('offline'); };
 
 test('calculator', () => {
@@ -183,4 +186,14 @@ test('reported domains, loader files, toll look-alikes and ClickFix pages', () =
   const lure = "<title>Check</title>Verify you are human<script>navigator.clipboard.writeText('powershell -enc AAAA')</script>";
   assert.equal(parsePage(lure, 'https://a.com/').noindex, true);
   assert.equal(parsePage('<title>Docs</title>Run powershell to install. Solve the captcha.', 'https://a.com/').noindex, false);
+});
+
+test('userinfo tricks, CrashFix, ConsentFix and official AI tool sites', () => {
+  assert.ok(isBlocked('https://paypal.com@evil.example/login'));
+  assert.ok(isBlocked('https://x.example/Farmutils%2DLoader.jar'));
+  assert.ok(isClickFix("Your browser has crashed<script>navigator.clipboard.writeText('powershell -w hidden')</script>"));
+  assert.ok(isClickFix('To verify your sign-in, paste the localhost URL here'));
+  assert.ok(!isClickFix('How to fix this error: open PowerShell and read the log.'));
+  assert.equal(officialResults('download claude desktop')[0].url, 'https://claude.com/download');
+  assert.deepEqual(officialResults('claude monet paintings'), []);
 });
