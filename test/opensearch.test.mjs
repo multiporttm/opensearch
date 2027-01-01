@@ -72,6 +72,7 @@ test('Ask PortAI grounds the model and rejects other sites', async (t) => {
 
 test('Multiport index puts our pages first and skips hardware', () => {
   assert.equal(multiportResults('multiport')[0].url, 'https://multiportllc.com/');
+  assert.equal(multiportResults('multiport').length, 5);
   assert.equal(multiportResults('multiport games')[0].title, 'Multiport Games');
   assert.equal(multiportResults('portai')[0].title, 'PortAI');
   for (const q of ['multiport usb hub', 'multiport valve', 'free games', 'fonts']) assert.deepEqual(multiportResults(q), [], q);
