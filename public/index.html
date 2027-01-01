@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="OpenSearch: private web search by Multiport.">
+  <title>OpenSearch</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="search" type="application/opensearchdescription+xml" title="OpenSearch" href="/opensearch.xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body class="home">
+  <header>
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="34" height="34"><span>OpenSearch</span></a>
+    <form id="form" role="search" action="/">
+      <input id="q" name="q" type="search" placeholder="Search the web" aria-label="Search" autocomplete="off" maxlength="300" autofocus>
+      <button type="submit">Search</button>
+    </form>
+    <nav id="tabs" hidden aria-label="Result type">
+      <a data-c="general">All</a><a data-c="images">Images</a><a data-c="videos">Videos</a><a data-c="news">News</a>
+      <select id="time" aria-label="Time range"><option value="">Any time</option><option value="day">Past day</option><option value="month">Past month</option><option value="year">Past year</option></select>
+      <select id="safe" aria-label="Safe search"><option value="1">Safe: moderate</option><option value="2">Safe: strict</option><option value="0">Safe: off</option></select>
+    </nav>
+  </header>
+  <p class="tagline">Private search by Multiport. No ads, no tracking.</p>
+  <main id="main" hidden>
+    <p id="status" role="status"></p>
+    <aside>
+      <section id="instant" class="card" hidden></section>
+      <section id="ask" class="card" hidden><button type="button" id="ask-btn">Ask PortAI</button><div id="ask-out" aria-live="polite"></div></section>
+    </aside>
+    <div id="results"></div>
+    <nav id="pager" hidden><button type="button" id="prev">Previous</button><span id="page"></span><button type="button" id="next">Next</button></nav>
+  </main>
+  <footer>Results come from Multiport's SearXNG server. Image and video thumbnails load from their own sites. “Ask PortAI” can make mistakes.</footer>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "opensearch",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MPL-2.0",
+  "scripts": {
+    "dev": "npx wrangler pages dev",
+    "deploy": "npx wrangler pages deploy",
+    "test": "node --test",
+    "sync": "sh scripts/sync-portai.sh"
+  }
+}

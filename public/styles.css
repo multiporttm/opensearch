@@ -1,0 +1,56 @@
+@font-face { font-family: Inter; src: url(/fonts/inter-latin-wght.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { --bg: #f7f7fb; --panel: #fff; --text: #1c1b29; --muted: #66647c; --border: #e2e1ee; --accent: #5b3df0; }
+@media (prefers-color-scheme: dark) { :root { --bg: #15141d; --panel: #1d1c28; --text: #ecebf5; --muted: #9a98b0; --border: #2c2b3b; --accent: #a58dff; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 15.5px/1.55 Inter, system-ui, sans-serif; }
+a { color: var(--accent); text-decoration: none; }
+a[href]:hover { text-decoration: underline; }
+button, select, input { font: inherit; color: inherit; }
+button, select { background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+header, main, footer { width: 100%; max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding-top: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; color: var(--text); }
+form { display: flex; flex: 1; max-width: 680px; min-width: 260px; gap: 8px; }
+#q { flex: 1; min-width: 0; padding: 11px 20px; border: 1px solid var(--border); border-radius: 999px; background: var(--panel); }
+form button { background: #5b3df0; border-color: #5b3df0; color: #fff; }
+#tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; width: 100%; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+#tabs a { cursor: pointer; color: var(--muted); }
+#tabs a[aria-current] { color: var(--accent); font-weight: 600; }
+.home header { flex-direction: column; margin-top: 18vh; }
+.home .brand { font-size: 38px; }
+.home .brand img { width: 56px; height: 56px; }
+.home form { width: 100%; flex: none; }
+.tagline { display: none; text-align: center; color: var(--muted); }
+.home .tagline { display: block; }
+main { display: grid; grid-template-columns: minmax(0, 680px) minmax(0, 1fr); column-gap: 32px; align-content: start; padding-top: 12px; flex: 1; }
+#status { grid-column: 1 / -1; color: var(--muted); margin: 4px 0; }
+#status:empty { display: none; }
+#results { grid-column: 1; grid-row: 2; }
+aside { grid-column: 2; grid-row: 2; }
+#pager { grid-column: 1; grid-row: 3; display: flex; gap: 14px; align-items: center; justify-content: center; margin: 16px 0; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 14px 18px; margin: 8px 0 12px; overflow-wrap: anywhere; }
+.card h2 { font-size: 17px; margin: 4px 0; }
+.card p { white-space: pre-line; margin: 6px 0; }
+.card.math p, .card.tool h2 { font-size: 26px; font-weight: 600; }
+small { color: var(--muted); }
+article { display: flex; gap: 14px; margin: 0 0 22px; overflow-wrap: anywhere; }
+article img { width: 150px; height: 94px; object-fit: cover; border-radius: 10px; flex: none; }
+article h3 { margin: 0; font-size: 18px; font-weight: 500; }
+article p { margin: 2px 0; }
+cite { display: block; font-style: normal; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+article > div { min-width: 0; }
+.chip { margin: 3px; }
+.images main { display: block; }
+.images aside { display: none; }
+.images #results { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; align-content: start; }
+.shot img { width: 100%; height: 140px; object-fit: cover; border-radius: 12px; display: block; }
+.shot span { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+footer { color: var(--muted); font-size: 12.5px; text-align: center; padding-block: 20px; }
+.home main { display: none; }
+.home footer { margin-top: auto; }
+@media (max-width: 820px) {
+  main { display: block; }
+  article img { width: 96px; height: 70px; }
+}

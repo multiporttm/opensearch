@@ -1,0 +1,23 @@
+// GET /api/search?q=…&category=general&page=1&time=&safe=1
+import { search, CATEGORIES, TIME_RANGES } from '../../lib/searxng.mjs';
+import { json, limited, query } from '../../lib/http.mjs';
+
+export async function onRequestGet(context) {
+  const p = new URL(context.request.url).searchParams;
+  const q = query(p.get('q'));
+  if (!q) return json({ error: 'Type something to search for.' }, 400);
+  const over = await limited(context, 'search', { perMinute: 30, perDay: 600 });
+  if (over) return over;
+  try {
+    return json(await search(context.env, {
+      q,
+      category: CATEGORIES.includes(p.get('category')) ? p.get('category') : 'general',
+      page: Math.min(Math.max(parseInt(p.get('page'), 10) || 1, 1), 20),
+      time: TIME_RANGES.includes(p.get('time')) ? p.get('time') : '',
+      safe: ['0', '1', '2'].includes(p.get('safe')) ? Number(p.get('safe')) : 1,
+    }));
+  } catch (e) {
+    const why = e.status === 403 ? (e.keySet ? 'The search server rejected the key.' : 'The SEARXNG_KEY secret is not set.') : 'The search server did not respond.';
+    return json({ error: why }, 502);
+  }
+}
