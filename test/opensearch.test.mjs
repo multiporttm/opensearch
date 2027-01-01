@@ -14,7 +14,7 @@ import { onRequestPost as makeKey, onRequestDelete as revokeKey } from '../funct
 
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { crawl, publicHost, disallowed } from '../lib/crawl.mjs';
+import { crawl, publicHost, disallowed, parsePage } from '../lib/crawl.mjs';
 import { saveSite, searchIndex, countShown, countClick } from '../lib/index-store.mjs';
 import { onRequestPost as consolePost, onRequestGet as consoleGet } from '../functions/api/console.js';
 import { sha256 } from '../lib/cache.mjs';
@@ -175,4 +175,12 @@ test('security lists block domains with subdomains, and exact addresses', () => 
   const table = pack(['bad.example', urlKey('http://shared.github.io/phish?x=1'), ...Array.from({ length: 5000 }, (_, i) => `n${i}.test`)]);
   for (const u of ['https://bad.example/a', 'https://login.bad.example/', 'https://shared.github.io/phish?x=1', 'https://n4999.test/']) assert.ok(listed(table, u), u);
   for (const u of ['https://notbad.example/', 'https://example/', 'https://shared.github.io/', 'https://shared.github.io/phish', 'https://github.io/']) assert.ok(!listed(table, u), u);
+});
+
+test('reported domains, loader files, toll look-alikes and ClickFix pages', () => {
+  for (const u of ['https://offlice365.com/', 'https://books.ttc.edu.sg/x', 'https://cdn.example.com/a/Farmutils-Loader.jar', 'https://sunpass-tollpay.top/', 'https://e-zpass.invoice-help.com/']) assert.ok(isBlocked(u), u);
+  for (const u of ['https://ttc.edu.sg/', 'https://www.sunpass.com/pay', 'https://www.ezpassnj.com/paytoll', 'https://ezpassmd.com/', 'https://www.paypal.com/', 'https://office365.com/']) assert.ok(!isBlocked(u), u);
+  const lure = "<title>Check</title>Verify you are human<script>navigator.clipboard.writeText('powershell -enc AAAA')</script>";
+  assert.equal(parsePage(lure, 'https://a.com/').noindex, true);
+  assert.equal(parsePage('<title>Docs</title>Run powershell to install. Solve the captcha.', 'https://a.com/').noindex, false);
 });
