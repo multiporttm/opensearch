@@ -23,7 +23,6 @@ form#form:focus-within { border-color: var(--accent); }
 form#form > svg { flex: none; color: var(--muted); }
 #q { flex: 1; min-width: 0; padding: 8px 0; border: 0; outline: 0; background: none; font-size: 17px; }
 form#form button { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; flex: none; background: #5b3df0; border-color: #5b3df0; color: #fff; }
-.buttons, .examples { display: none; }
 .top { display: flex; justify-content: flex-end; align-items: center; gap: 26px; padding: 18px 28px 0; }
 .top > a { color: var(--text); }
 .apps { position: relative; }
@@ -41,11 +40,6 @@ form#form button { display: grid; place-items: center; width: 42px; height: 42px
 .home .brand { font-size: clamp(48px, 10vw, 92px); gap: .22em; margin-bottom: 36px; }
 .home .brand img { width: 1em; height: 1em; }
 .home form#form { flex: none; width: 100%; max-width: 760px; padding: 10px 10px 10px 26px; }
-.home .buttons { display: flex; gap: 12px; margin-top: 30px; }
-.home .buttons button { background: var(--band); border-color: var(--band); border-radius: 10px; padding: 10px 22px; }
-.home .buttons button:hover { border-color: var(--accent); }
-.home .examples { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin: 28px 0 0; font-size: 14px; color: var(--muted); }
-.examples a { padding: 4px 12px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); }
 .home main { display: none; }
 
 /* Results */
@@ -87,13 +81,9 @@ cite { display: block; font-style: normal; font-size: 13.5px; color: var(--muted
 .sources a { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 /* Footer */
-footer { background: var(--band); color: var(--muted); font-size: 14px; }
-footer p { margin: 0; padding: 14px 32px; }
-.band { border-bottom: 1px solid var(--border); }
-.links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 14px 32px 0; }
-.links nav { display: flex; gap: 28px; }
-.links a { color: var(--muted); }
-.fine { font-size: 12px; }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; padding: 16px 32px; color: var(--muted); font-size: 13px; }
+footer nav { display: flex; gap: 22px; }
+footer a { color: var(--muted); }
 
 /* API and Console pages */
 .docs main { display: block; width: 100%; max-width: 900px; margin: 0 auto; padding: 0 20px 60px; }
@@ -120,5 +110,5 @@ td small { display: block; overflow-wrap: anywhere; }
   header, main, .images main { padding-left: 16px; padding-right: 16px; }
   #tabs, .images #tabs { flex-basis: calc(100% + 32px); margin: 0 -16px; padding-left: 16px; }
   article img { width: 96px; height: 70px; }
-  footer p, .links { padding-left: 16px; padding-right: 16px; }
+  footer { padding-left: 16px; padding-right: 16px; }
 }

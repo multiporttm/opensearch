@@ -145,10 +145,6 @@ function showResults(data, category, page) {
 
 $('ask-btn').addEventListener('click', () => askPortAI(params().get('q'), run));
 
-$('chat').addEventListener('click', () => {
-  const q = $('q').value.trim();
-  location.href = `https://portai.multiportllc.com/${q ? `#${new URLSearchParams({ q })}` : ''}`;
-});
 $('form').addEventListener('submit', (e) => { e.preventDefault(); go({ q: $('q').value.trim(), p: '' }); });
 $('tabs').addEventListener('click', (e) => {
   const a = e.target.closest('a');
