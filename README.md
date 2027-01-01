@@ -40,6 +40,10 @@ For each verified site: performance (clicks, times shown, click rate, position),
 
 `/all-clicks` shows clicks per result address and day (no search words, no visitors), to the account that has verified `multiportllc.com`.
 
+## Default search engine
+
+`/opensearch.xml` describes the engine to browsers, and `/default` explains how to set it. The search address is `/?q=%s`.
+
 ## Deploy
 
 Live at https://opensearch.multiportllc.com. The Cloudflare Pages project `multiport-opensearch` is connected to this repository, so each push to `main` deploys.
